@@ -6,7 +6,7 @@
 # pinned to the versions of the site image.
 # Tests take requirements-dev.txt, where pillow and prometheus-client only
 # have lower bounds.
-fastapi==0.162.0
+fastapi==0.165.0
 uvicorn==0.54.0
 # web/app.py imports starlette directly (StarletteHTTPException), not through
 # fastapi; lower bound = the version verified locally.
