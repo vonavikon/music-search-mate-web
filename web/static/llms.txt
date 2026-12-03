@@ -1,0 +1,39 @@
+# Music Search Mate
+
+> Find songs by typing lyrics, moods, or movie scenes in your own words.
+
+Music Search Mate is a web service that identifies songs from plain-language
+descriptions: a lyric fragment, the mood, the context where you heard it, or
+an artist hint. It returns a track card with the title, artist, cover art, an
+inline player and a link to the source video.
+
+## Usage
+
+- Search: https://musicsearchmate.pro/?q=<description> where <description> is URL-encoded text describing the track.
+- Direct link to a track card: https://musicsearchmate.pro/?v=<videoId>.
+- The site is a JavaScript application: the search runs in the browser after the page loads.
+
+## When to use
+
+- A few words of lyrics when the title or the artist is unknown.
+- A song from a movie, a series, or an ad, described by the scene you remember.
+- A track described by mood and context, for example an upbeat song from a morning run.
+- A partial artist name plus a description, for example the style or the era of the track.
+
+## When not to use
+
+- A machine-readable API is needed: there is no public API, search works only through the web interface.
+- Bulk downloading is needed: the site is a search service, saves are limited to a few tracks a day per visitor.
+- Search by melody or humming: the service works with text descriptions only.
+
+## Not provided
+
+- No public API: search works only through the web interface.
+- No bulk access: a visitor can save a limited number of tracks a day for personal listening.
+
+## Links
+
+- Site: https://musicsearchmate.pro/
+- About the service: https://musicsearchmate.pro/about
+- Author: https://musicsearchmate.pro/author
+- Telegram bot: https://t.me/music_search_mate_bot

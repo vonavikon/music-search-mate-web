@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /api/
+Sitemap: https://musicsearchmate.pro/sitemap.xml

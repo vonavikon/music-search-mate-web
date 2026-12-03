@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Find That Song by Lyrics or Description | Music Search Mate</title>
+  <meta name="description" content="Type a few lyrics, a movie scene or a mood, and get the song: artist, title, a full-track player and lyrics. Free, no account, in English and Russian.">
+  <link rel="canonical" href="https://musicsearchmate.pro/">
+  <link rel="alternate" hreflang="ru" href="https://musicsearchmate.pro/ru">
+  <link rel="alternate" hreflang="en" href="https://musicsearchmate.pro/">
+  <link rel="alternate" hreflang="x-default" href="https://musicsearchmate.pro/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://musicsearchmate.pro/">
+  <meta property="og:title" content="Find the song stuck in your head">
+  <meta property="og:description" content="Type a lyric, a movie scene or a mood. Music Search Mate names the song and plays it.">
+  <meta property="og:image" content="https://musicsearchmate.pro/assets/og-site.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Find That Song by Lyrics or Description | Music Search Mate">
+  <meta name="twitter:description" content="Type a lyric, a movie scene or a mood, and get the track: artist, title, player and lyrics. Free, no account.">
+  <meta name="twitter:image" content="https://musicsearchmate.pro/assets/og-site.jpg">
+  <link rel="icon" href="/favicon.ico?v=93" sizes="any">
+  <link rel="icon" href="/assets/favicon.svg?v=93" type="image/svg+xml">
+  <link rel="icon" href="/assets/favicon.png?v=93" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=93">
+  <link rel="preload" as="script" href="theme.js?v=2">
+  <link rel="stylesheet" href="styles/tokens.css?v=91">
+  <link rel="stylesheet" href="styles/base.css?v=91">
+  <link rel="stylesheet" href="styles/components.css?v=133">
+  <link rel="stylesheet" href="styles/player.css?v=29">
+  <style>
+    html[lang="en"] .msm-noscript__ru { display: none; }
+    html[lang="ru"] .msm-noscript__en { display: none; }
+    html:not([lang="en"]):not([lang="ru"]) .msm-noscript__en { display: none; }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Music Search Mate",
+    "url": "https://musicsearchmate.pro/",
+    "description": "Free web app that finds a song from a few lyrics, a movie scene or a mood, and plays it.",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": {
+        "@type": "EntryPoint",
+        "urlTemplate": "https://musicsearchmate.pro/?q={search_term_string}"
+      },
+      "query-input": "required name=search_term_string"
+    }
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Music Search Mate",
+    "url": "https://musicsearchmate.pro/",
+    "description": "Free web app that finds a song from a few lyrics, a movie scene or a mood, and plays it.",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "sameAs": [
+      "https://t.me/music_search_mate_bot",
+      "https://github.com/vonavikon",
+      "https://www.linkedin.com/in/theconstanta/"
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Music Search Mate",
+    "url": "https://musicsearchmate.pro/",
+    "email": "workwithkonstantin@gmail.com",
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "contactType": "customer support",
+      "email": "workwithkonstantin@gmail.com",
+      "availableLanguage": ["en", "ru"]
+    },
+    "sameAs": [
+      "https://t.me/music_search_mate_bot",
+      "https://github.com/vonavikon",
+      "https://www.linkedin.com/in/theconstanta/"
+    ]
+  }
+  </script>
+</head>
+<body data-state="idle">
+  <script src="theme.js?v=2"></script>
+
+  <header class="msm-top">
+    <div class="msm-wordmark"><img class="msm-top__logo" src="/assets/logo.png?v=90" alt="" aria-hidden="true"><span class="msm-wordmark__text">Music Search Mate</span></div>
+    <div class="msm-top__actions">
+        <a class="msm-iconbtn msm-top__social" href="https://t.me/music_search_mate_bot" target="_blank" rel="noopener" aria-label="Телеграм-бот">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 2 11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M22 2 15 22l-4-9-9-4 20-7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="msm-iconbtn msm-top__social" href="https://www.linkedin.com/in/theconstanta/" target="_blank" rel="noopener" aria-label="Страница в LinkedIn">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.1" cy="8.6" r="1.3" fill="currentColor"/><path d="M6.9 11.5v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10.9 17.5v-6c0-1.8 1.2-2.9 2.9-2.9s3 1.1 3 3.1v5.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </a>
+        <a class="msm-iconbtn msm-top__social" href="https://github.com/vonavikon" target="_blank" rel="noopener" aria-label="Профиль на GitHub">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <button class="msm-iconbtn msm-iconbtn_theme" type="button" aria-label="Переключить тему">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/>
+          </svg>
+        </button>
+        <button class="msm-langbtn" type="button" aria-label="Переключить язык на английский" title="RU">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          <span class="msm-langbadge" id="langBadge" aria-hidden="true">RU</span>
+        </button>
+        <button class="msm-iconbtn msm-iconbtn_sound" type="button" aria-label="Включить или выключить звук" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor"/>
+            <path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+  </header>
+
+  <main class="msm-page">
+
+    <h1 class="msm-sr-only">Music Search Mate</h1>
+
+    <section class="msm-hero" data-state="idle">
+      <h2 class="msm-hero__lead" id="heroLead">Что будем слушать?</h2>
+      <form class="msm-searchbar" role="search">
+        <svg class="msm-searchbar__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
+          <line x1="16.5" y1="16.5" x2="21" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <input class="msm-searchbar__input" type="search" placeholder="Трек, артист или описание" aria-label="Поиск музыки" autocomplete="off" enterkeyhint="search" maxlength="150">
+        <button class="msm-searchbar__dice" type="button" aria-label="Удиви меня">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/>
+            <circle cx="8.4" cy="8.4" r="1.25" fill="currentColor"/>
+            <circle cx="15.6" cy="8.4" r="1.25" fill="currentColor"/>
+            <circle cx="12" cy="12" r="1.25" fill="currentColor"/>
+            <circle cx="8.4" cy="15.6" r="1.25" fill="currentColor"/>
+            <circle cx="15.6" cy="15.6" r="1.25" fill="currentColor"/>
+          </svg>
+        </button>
+        <button class="msm-searchbar__clear" type="button" aria-label="Очистить"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      </form>
+    </section>
+
+    <div class="msm-status" aria-live="polite"></div>
+
+    <section class="msm-results" aria-live="polite"></section>
+
+
+
+    <noscript>
+      <div class="msm-alert">
+        <span class="msm-noscript__ru" lang="ru">Для работы поиска нужен включённый JavaScript.</span>
+        <span class="msm-noscript__en" lang="en">Please enable JavaScript to use the search.</span>
+      </div>
+    </noscript>
+
+
+    <nav class="msm-pagelinks" aria-label="About, author, contact and privacy">
+      <a href="/about"><span class="msm-info-ru" lang="ru">О сервисе</span><span class="msm-info-en" lang="en">About</span></a>
+      <a href="/author"><span class="msm-info-ru" lang="ru">Автор</span><span class="msm-info-en" lang="en">Author</span></a>
+      <a href="/contact"><span class="msm-info-ru" lang="ru">Контакты</span><span class="msm-info-en" lang="en">Contact</span></a>
+      <a href="/privacy"><span class="msm-info-ru" lang="ru">Конфиденциальность</span><span class="msm-info-en" lang="en">Privacy</span></a>
+    </nav>
+
+    <span class="msm-version">Music Search Web · <b>1.0.0</b></span>
+
+  </main>
+
+  <div class="msm-dock" id="dock" role="region" aria-label="Плеер">
+    <div class="msm-dock__row">
+      <div class="msm-dock__info">
+        <button class="msm-dock__cover" type="button" id="dockCover" aria-label="Открыть карточку трека"></button>
+        <div class="msm-dock__meta" id="dockMeta" role="button" tabindex="0" aria-label="Открыть карточку трека">
+          <span class="msm-dock__t" id="dockT"></span>
+          <span class="msm-dock__a" id="dockA"></span>
+        </div>
+      </div>
+      <div class="msm-dock__lyrics is-empty" id="dockLyrics" aria-hidden="true">
+        <span class="msm-dock__lyr" id="dockLyr1"></span>
+        <span class="msm-dock__lyr" id="dockLyr2"></span>
+      </div>
+      <div class="msm-dock__transport">
+        <button class="msm-dock__btn msm-dock__btn_aux msm-dock__btn_aux_repeat" type="button" id="btnRepeat" aria-label="Повтор выключен" aria-pressed="false">
+          <span id="repIco" style="display:grid;place-items:center"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2.5l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 5.5H7.5A3.5 3.5 0 0 0 4 9v1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 21.5l-3-3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 18.5h12.5A3.5 3.5 0 0 0 20 15v-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+          <span class="msm-dock__badge" id="repBadge" aria-hidden="true"></span>
+        </button>
+        <button class="msm-dock__btn" type="button" id="btnPrev" aria-label="Предыдущий трек">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.2v14H6zM19.5 5.8v12.4L9.4 12z" fill="currentColor"/></svg>
+        </button>
+        <button class="msm-dock__btn msm-dock__btn_play" type="button" id="btnPlay" aria-label="Слушать">
+          <span class="msm-dock__ico msm-dock__ico_play" id="icoPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span>
+          <span class="msm-dock__ico msm-dock__ico_pause" id="icoPause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5h3.4v14H7.5zM13.1 5h3.4v14h-3.4z" fill="currentColor"/></svg></span>
+        </button>
+        <button class="msm-dock__btn" type="button" id="btnNext" aria-label="Следующий трек">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.8 5H18v14h-2.2zM4.5 5.8v12.4L14.6 12z" fill="currentColor"/></svg>
+        </button>
+      </div>
+      <div class="msm-dock__aux">
+        <div class="msm-dock__volgroup">
+        <button class="msm-dock__btn msm-dock__btn_aux msm-dock__btn_vol" type="button" id="btnVol" aria-label="Громкость" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.2l4.3 3.5v-12L7.2 9.5H4Z" fill="currentColor"/><path class="msm-vol-wave" d="M14.8 9a4.2 4.2 0 0 1 0 6M17.4 6.6a7.8 7.8 0 0 1 0 10.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="msm-vol-x" d="M15.2 9.8l4.6 4.4M19.8 9.8l-4.6 4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <div class="msm-dock__volwrap" id="dockVolWrap">
+          <input class="msm-dock__volrange" id="dockVol" type="range" min="0" max="100" step="1" value="100" aria-label="Громкость">
+        </div>
+      </div>
+      <button class="msm-dock__btn msm-dock__btn_aux msm-dock__btn_wand" type="button" id="btnSimilar" aria-label="Найти похожее" title="Найти похожее">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 10.4 3.6 20.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M17 2.6 18.3 5.7 21.4 7 18.3 8.3 17 11.4 15.7 8.3 12.6 7 15.7 5.7Z" fill="currentColor"/><path d="M6.4 3.6 7 5 8.4 5.6 7 6.2 6.4 7.6 5.8 6.2 4.4 5.6 5.8 5Z" fill="currentColor"/><path d="M19.6 14 20.1 15.1 21.2 15.6 20.1 16.1 19.6 17.2 19.1 16.1 18 15.6 19.1 15.1Z" fill="currentColor"/></svg>
+          <i class="msm-dock__spark msm-dock__spark_a" aria-hidden="true"></i><i class="msm-dock__spark msm-dock__spark_b" aria-hidden="true"></i><i class="msm-dock__spark msm-dock__spark_c" aria-hidden="true"></i>
+        </button>
+        <a class="msm-dock__btn msm-dock__btn_aux" id="btnDl" download aria-label="Скачать">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0 4.2-4.2M12 14 7.8 9.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 18.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </a>
+        <button class="msm-dock__btn msm-dock__btn_aux" type="button" id="btnQueue" aria-label="Очередь" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H3M10 12H3M10 19H3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15 12.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997a1 1 0 0 1-1.517-.86z" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="msm-dock__progress">
+      <span class="msm-dock__time" id="tCur">0:00</span>
+      <div class="msm-dock__seek" id="dockTrack" role="slider" aria-label="Позиция трека" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+        <span class="msm-dock__rail"><i class="msm-dock__fill" id="dockFill"></i></span>
+        <span class="msm-dock__thumb" id="dockThumb"></span>
+      </div>
+      <span class="msm-dock__time" id="tDur">0:00</span>
+    </div>
+  </div>
+
+  <button class="msm-searchchip" id="searchChip" type="button" aria-label="Поиск идёт, вернуться к поиску">
+    <span class="msm-searchchip__ring" aria-hidden="true"></span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><line x1="16.5" y1="16.5" x2="21" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
+
+
+  <div class="msm-lyricsbox" id="dockLyricsBox" aria-hidden="true">
+    <div class="msm-lyricsbox__lines" id="dockLyricsBoxLines"></div>
+  </div>
+
+
+  <button class="msm-minidock" id="miniDock" type="button" aria-label="Развернуть плеер">
+    <span class="msm-minidock__ring" aria-hidden="true"></span>
+    <img id="miniArt" src="/assets/art-placeholder.svg" alt="" loading="lazy">
+  </button>
+
+  <div class="msm-qscrim" id="qscrim"></div>
+  <aside class="msm-queue" id="queuePanel" role="dialog" aria-modal="false" aria-label="Очередь">
+    <div class="msm-queue__head">
+      <div class="msm-queue__cap">
+        <h2 class="msm-queue__title">Очередь</h2>
+        <div class="msm-queue__sub" id="queueSub"></div>
+      </div>
+      <button class="msm-iconbtn" type="button" id="queueClose" aria-label="Закрыть очередь">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="msm-queue__find is-hidden" id="queueFind">
+      <svg class="msm-queue__find-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
+        <line x1="16.5" y1="16.5" x2="21" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <input class="msm-queue__find-input" id="queueSearch" type="search" placeholder="Поиск по очереди" aria-label="Поиск по очереди" autocomplete="off" enterkeyhint="search" maxlength="80">
+      <button class="msm-queue__find-clear" type="button" id="queueSearchClear" aria-label="Очистить поиск по очереди"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </div>
+    <ul class="msm-queue__list" id="queueList"></ul>
+  </aside>
+
+  <script src="bg.js?v=92" defer></script>
+  <script src="sounds.js?v=91"></script>
+  <script src="app.js?v=153"></script>
+</body>
+</html>

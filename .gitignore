@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Environment files with secrets; the template stays
+.env
+.env.*
+!.env.example
+*.env
+!web.env.example
+
+# Runtime data of the site
+data/
+temp/
+web/static/artcache/
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/

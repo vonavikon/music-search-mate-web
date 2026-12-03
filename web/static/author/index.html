@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Author | Music Search Mate</title>
+  <meta name="description" content="Konstantin Ivanov, the author of Music Search Mate: product manager from Saint Petersburg who builds the bot and the site, the prompts and the code.">
+  <link rel="canonical" href="https://musicsearchmate.pro/author">
+  <link rel="icon" href="/favicon.ico?v=93" sizes="any">
+  <link rel="icon" href="/assets/favicon.svg?v=93" type="image/svg+xml">
+  <link rel="preload" as="script" href="/theme.js?v=2">
+  <link rel="stylesheet" href="/styles/tokens.css?v=91">
+  <link rel="stylesheet" href="/styles/base.css?v=91">
+  <link rel="stylesheet" href="/styles/components.css?v=133">
+  <link rel="stylesheet" href="/styles/player.css?v=29">
+  <script src="/sounds.js?v=91" defer></script>
+
+  <style>
+    .msm-author-head {
+      flex: none;
+      max-width: 640px;
+      margin: 24px auto 0;
+      padding-inline: 28px;
+      text-align: center;
+      font-size: var(--msm-text-body);
+      line-height: var(--msm-leading-body);
+      color: var(--msm-text-secondary);
+    }
+
+    .msm-author-head h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      font-weight: var(--msm-weight-bold);
+      letter-spacing: var(--msm-tracking-large-title);
+      color: var(--msm-text-primary);
+    }
+
+    .msm-author-card { flex: none; margin-top: 6px; }
+
+    .msm-author-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+    .msm-card__fact-p { display: block; }
+
+    .msm-card__fact-p + .msm-card__fact-p { margin-top: 6px; }
+
+    .msm-author-links .msm-author-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: var(--msm-radius-pill);
+      background: var(--msm-glass);
+      border: 1px solid var(--msm-glass-rim);
+      box-shadow: var(--msm-glass-spec-base);
+      -webkit-backdrop-filter: var(--msm-glass-blur-base);
+      backdrop-filter: var(--msm-glass-blur-base);
+      color: var(--msm-text-primary);
+      font-size: var(--msm-text-footnote);
+      font-weight: var(--msm-weight-semibold);
+      text-decoration: none;
+      transition:
+        background-color var(--msm-dur-fast) var(--msm-ease-out),
+        color var(--msm-dur-fast) var(--msm-ease-out);
+    }
+
+    .msm-author-link svg { width: 16px; height: 16px; flex: none; }
+
+    @media (hover: hover) {
+      .msm-author-links .msm-author-link:hover { color: var(--msm-accent); background: var(--msm-glass-strong); }
+    }
+
+  </style>
+</head>
+<body class="msm-bg_off msm-infopage">
+  <script src="/theme.js?v=2"></script>
+
+  <header class="msm-top">
+    <a class="msm-wordmark" href="/"><img class="msm-top__logo" src="/assets/logo.png?v=90" alt="" aria-hidden="true"><span class="msm-wordmark__text">Music Search Mate</span></a>
+    <div class="msm-top__actions">
+        <a class="msm-iconbtn msm-top__social" href="https://t.me/music_search_mate_bot" target="_blank" rel="noopener" aria-label="Telegram bot">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M22 2 11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M22 2 15 22l-4-9-9-4 20-7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="msm-iconbtn msm-top__social" href="https://www.linkedin.com/in/theconstanta/" target="_blank" rel="noopener" aria-label="LinkedIn page">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.1" cy="8.6" r="1.3" fill="currentColor"/><path d="M6.9 11.5v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M10.9 17.5v-6c0-1.8 1.2-2.9 2.9-2.9s3 1.1 3 3.1v5.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </a>
+        <a class="msm-iconbtn msm-top__social" href="https://github.com/vonavikon" target="_blank" rel="noopener" aria-label="GitHub profile">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <button class="msm-iconbtn msm-iconbtn_theme" type="button" aria-label="Switch theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/>
+          </svg>
+        </button>
+        <a class="msm-langbtn" href="/" aria-label="Music Search Mate search" title="EN">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          <span class="msm-langbadge" aria-hidden="true">EN</span>
+        </a>
+        <button class="msm-iconbtn msm-iconbtn_sound" type="button" aria-label="Toggle interface sounds" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor"/>
+            <path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+  </header>
+
+  <main class="msm-page">
+
+    <section class="msm-author-head">
+      <h1>Author</h1>
+    </section>
+
+    <section class="msm-results msm-author-card" aria-label="Author card">
+      <div class="msm-stage">
+        <article class="msm-card msm-card_layb" aria-labelledby="author-name">
+          <div class="msm-card__main">
+            <div class="msm-card__layrow">
+              <div class="msm-card__float">
+                <div class="msm-card__artbox"><img class="msm-card__art is-ready" src="/assets/author.jpg?v=1" alt="Konstantin Ivanov" width="256" height="256" loading="eager" decoding="async"></div>
+              </div>
+              <div class="msm-card__laymeta">
+                <h2 class="msm-card__title msm-card__laytitle" id="author-name">Konstantin Ivanov</h2>
+                <div class="msm-card__layrow-a">Product Manager</div>
+                <div class="msm-card__layrow-p">Saint Petersburg</div>
+              </div>
+            </div>
+          </div>
+          <p class="msm-card__bio">I am IT Enthusiast. I am seeking knowledge and wisdom to bring the world closer to the Noon of the 22nd century.</p>
+          <div class="msm-author-links">
+            <a class="msm-author-link" href="https://github.com/vonavikon" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.2.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.7-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg><span>GitHub</span></a>
+            <a class="msm-author-link" href="https://www.linkedin.com/in/theconstanta/" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.45 20.45h-3.55v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zm1.78 13.02H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg><span>LinkedIn</span></a>
+            <a class="msm-author-link" href="https://t.me/music_search_mate_bot" rel="noopener" aria-label="Telegram bot"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M22 2 11 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 2 15 22 11 13 2 9 22 2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Telegram bot</span></a>
+            <a class="msm-author-link" href="mailto:workwithkonstantin@gmail.com" aria-label="Email"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><rect x="2" y="4" width="20" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m2 7 10 6L22 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Email</span></a>
+          </div>
+          <div class="msm-card__fact is-collapsed">
+            <button class="msm-card__fact-title" type="button" aria-expanded="false" aria-controls="author-fact-text">
+              <span class="msm-card__fact-lamp" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path d="M10 2.6a4.8 4.8 0 0 0-2.9 8.6c.5.4.8 1 .9 1.6h4c.1-.6.4-1.2.9-1.6A4.8 4.8 0 0 0 10 2.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.4 14.6h3.2M8.9 16.4h2.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+              <span class="msm-card__fact-title-text">Fun fact</span>
+              <span class="msm-card__fact-chevron" aria-hidden="true"></span>
+            </button>
+            <span class="msm-card__fact-text" id="author-fact-text"><span class="msm-card__fact-p">I have kept a collection of aphorisms for many years and copy them out by hand with my right hand (I am left-handed).</span></span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="msm-pagelinks" aria-label="About, author, contact and privacy">
+      <a href="/about"><span class="msm-info-ru" lang="ru">О сервисе</span><span class="msm-info-en" lang="en">About</span></a>
+      <a href="/author"><span class="msm-info-ru" lang="ru">Автор</span><span class="msm-info-en" lang="en">Author</span></a>
+      <a href="/contact"><span class="msm-info-ru" lang="ru">Контакты</span><span class="msm-info-en" lang="en">Contact</span></a>
+      <a href="/privacy"><span class="msm-info-ru" lang="ru">Конфиденциальность</span><span class="msm-info-en" lang="en">Privacy</span></a>
+    </nav>
+
+    <span class="msm-version">Music Search Web · <b>1.0.0</b></span>
+
+  </main>
+
+  <script src="/infopage.js?v=4" defer></script>
+  <script src="/infodock.js?v=6" defer></script>
+</body>
+</html>

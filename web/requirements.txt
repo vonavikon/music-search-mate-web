@@ -1,0 +1,16 @@
+# Dependencies of the web layer (web/): an ADDITION to the root requirements.txt,
+# not a replacement. The web image installs both files in one step:
+#   pip install -r requirements.txt -r web-requirements.txt
+# so fastapi and uvicorn are repeated here with the same pins as in
+# requirements.txt (keep the two equal), and pillow / prometheus-client are
+# pinned to the versions of the site image.
+# Tests take requirements-dev.txt, where pillow and prometheus-client only
+# have lower bounds.
+fastapi==0.162.0
+uvicorn==0.54.0
+# web/app.py imports starlette directly (StarletteHTTPException), not through
+# fastapi; lower bound = the version verified locally.
+starlette>=1.10.0
+prometheus-client==0.26.0
+# pillow ships bundled libjpeg, so the image needs no apt packages (og cards, web/ogimage.py)
+pillow==13.0.0
