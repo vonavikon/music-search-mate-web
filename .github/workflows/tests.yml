@@ -14,6 +14,9 @@ on:
 
 jobs:
   tests:
+    # Dependabot PRs are not tested: the repository is a mirror, every sync
+    # overwrites the branch, and a bot PR can change nothing here.
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

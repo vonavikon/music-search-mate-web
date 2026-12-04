@@ -3,6 +3,7 @@ the limit of each address, so search, audio preparation and facts are counted
 per process separately. The hour windows are sliding, 0 switches a ceiling
 off. The network is mocked as in test_abuse.py.
 """
+import datetime
 import logging
 import time
 
@@ -15,6 +16,21 @@ from services.llm_search import Candidate, SearchOut
 from web import facts as web_facts
 
 _SIZE = 5000  # a "track" in the media cache: 5000 bytes
+
+
+def _pin_utc_clock(monkeypatch, hour, minute=0, second=0):
+    """Freeze the app's wall clock at a time of the UTC day. The retry delay
+    of a daily limit is the time left until the UTC midnight, so a test with
+    a fixed bound on it would fail in the last hour of the day."""
+    real = datetime.datetime
+
+    class Pinned(real):
+        @classmethod
+        def now(cls, tz=None):
+            return real.now(tz).replace(hour=hour, minute=minute, second=second,
+                                        microsecond=0)
+
+    monkeypatch.setattr(web_app, "datetime", Pinned)
 
 
 def _cand(vid="abc12345678"):
@@ -293,12 +309,14 @@ def test_fact_context_ceiling_off_when_zero(monkeypatch, tmp_path, fact_mocks):
 def test_fact_daily_ceiling_leaves_cache_hits_free(monkeypatch, tmp_path, fact_mocks):
     monkeypatch.setenv("WEB_FACT_GLOBAL_DAILY_LIMIT", "1")
     busy = web_app._MSG["fact_busy"]["ru"]
+    _pin_utc_clock(monkeypatch, hour=12)
     with TestClient(_env(monkeypatch, tmp_path, WEB_FACT_DAILY_LIMIT="100")) as c:
         first = c.get("/api/fact", params={"q": "metallica", "video_id": "v111111111"})
         assert first.status_code == 200 and first.json()["cached"] is False
         second = c.get("/api/fact", params={"q": "nirvana", "video_id": "v222222222"})
         assert _is_429(second, busy)
-        assert int(second.headers["retry-after"]) > 3600
+        # the daily ceiling resets at the UTC midnight: half a day from noon
+        assert int(second.headers["retry-after"]) == 12 * 3600 + 1
         # a cache hit is free even with the ceiling closed (as with the address limit)
         again = c.get("/api/fact", params={"q": "metallica", "video_id": "v111111111"})
         assert again.status_code == 200 and again.json()["cached"] is True
