@@ -1,4 +1,4 @@
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Tests](https://github.com/vonavikon/music-search-mate-web/actions/workflows/tests.yml/badge.svg)](https://github.com/vonavikon/music-search-mate-web/actions/workflows/tests.yml) [![Bot de Telegram](https://img.shields.io/badge/bot-music--search--mate-0071e3)](https://github.com/vonavikon/music-search-mate) [![VirusTotal](https://img.shields.io/badge/VirusTotal-62%2F62_clean-brightgreen)](https://www.virustotal.com/gui/file/9da36bb9ec04fd78f54182187a53f18911b31dc28b2602b3455c8e8cacc6977d)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Tests](https://github.com/vonavikon/music-search-mate-web/actions/workflows/tests.yml/badge.svg)](https://github.com/vonavikon/music-search-mate-web/actions/workflows/tests.yml) [![Bot de Telegram](https://img.shields.io/badge/bot-music--search--mate-0071e3)](https://github.com/vonavikon/music-search-mate-bot) [![VirusTotal](https://img.shields.io/badge/VirusTotal-62%2F62_clean-brightgreen)](https://www.virustotal.com/gui/file/9da36bb9ec04fd78f54182187a53f18911b31dc28b2602b3455c8e8cacc6977d)
 
 # Music Search Mate Web
 
@@ -18,7 +18,7 @@ La respuesta es una ficha de la canción: título, artista, portada, una breve b
 
 ## Qué es
 
-Music Search Mate es un buscador de grabaciones. No mantiene un catálogo propio: cuando describes una canción, busca en plataformas públicas (primero YouTube y, si YouTube da pocos resultados, SoundCloud) y construye la respuesta con lo que encuentra allí. El bot de Telegram [music-search-mate](https://github.com/vonavikon/music-search-mate) hace lo mismo en un chat. Este repositorio es la versión web; ambos comparten el motor de búsqueda en `services/`.
+Music Search Mate es un buscador de grabaciones. No mantiene un catálogo propio: cuando describes una canción, busca en plataformas públicas (primero YouTube y, si YouTube da pocos resultados, SoundCloud) y construye la respuesta con lo que encuentra allí. El bot de Telegram [music-search-mate](https://github.com/vonavikon/music-search-mate-bot) hace lo mismo en un chat. Este repositorio es la versión web; ambos comparten el motor de búsqueda en `services/`.
 
 No hay cuenta personal ni perfil de gustos. Una consulta escrita en el campo de búsqueda empieza siempre una búsqueda nueva; solo la cadena de «Nope» recuerda lo que descartaste.
 

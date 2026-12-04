@@ -1,4 +1,4 @@
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Tests](https://github.com/vonavikon/music-search-mate-web/actions/workflows/tests.yml/badge.svg)](https://github.com/vonavikon/music-search-mate-web/actions/workflows/tests.yml) [![Bot Telegram](https://img.shields.io/badge/bot-music--search--mate-0071e3)](https://github.com/vonavikon/music-search-mate) [![VirusTotal](https://img.shields.io/badge/VirusTotal-62%2F62_clean-brightgreen)](https://www.virustotal.com/gui/file/9da36bb9ec04fd78f54182187a53f18911b31dc28b2602b3455c8e8cacc6977d)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Tests](https://github.com/vonavikon/music-search-mate-web/actions/workflows/tests.yml/badge.svg)](https://github.com/vonavikon/music-search-mate-web/actions/workflows/tests.yml) [![Bot Telegram](https://img.shields.io/badge/bot-music--search--mate-0071e3)](https://github.com/vonavikon/music-search-mate-bot) [![VirusTotal](https://img.shields.io/badge/VirusTotal-62%2F62_clean-brightgreen)](https://www.virustotal.com/gui/file/9da36bb9ec04fd78f54182187a53f18911b31dc28b2602b3455c8e8cacc6977d)
 
 # Music Search Mate Web
 
@@ -18,7 +18,7 @@ La réponse est une fiche du titre : nom, artiste, pochette, une courte bio de l
 
 ## Ce que c'est
 
-Music Search Mate est un moteur de recherche d'enregistrements. Il ne tient aucun catalogue : quand vous décrivez une chanson, il cherche sur des plateformes publiques (d'abord YouTube, puis SoundCloud quand YouTube donne trop peu) et construit la réponse avec ce qu'il y trouve. Le bot Telegram [music-search-mate](https://github.com/vonavikon/music-search-mate) fait la même chose dans une conversation. Ce dépôt est la version web ; les deux partagent le moteur de recherche dans `services/`.
+Music Search Mate est un moteur de recherche d'enregistrements. Il ne tient aucun catalogue : quand vous décrivez une chanson, il cherche sur des plateformes publiques (d'abord YouTube, puis SoundCloud quand YouTube donne trop peu) et construit la réponse avec ce qu'il y trouve. Le bot Telegram [music-search-mate](https://github.com/vonavikon/music-search-mate-bot) fait la même chose dans une conversation. Ce dépôt est la version web ; les deux partagent le moteur de recherche dans `services/`.
 
 Il n'y a ni compte personnel ni profil de goûts. Une demande saisie dans le champ de recherche repart toujours d'une recherche nouvelle ; seule la chaîne de « Nope » retient ce que vous avez écarté.
 

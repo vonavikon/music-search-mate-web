@@ -1,4 +1,4 @@
-[![Лицензия: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Тесты](https://github.com/vonavikon/music-search-mate-web/actions/workflows/tests.yml/badge.svg)](https://github.com/vonavikon/music-search-mate-web/actions/workflows/tests.yml) [![Бот в Telegram](https://img.shields.io/badge/%D0%B1%D0%BE%D1%82-music--search--mate-0071e3)](https://github.com/vonavikon/music-search-mate) [![VirusTotal](https://img.shields.io/badge/VirusTotal-62%2F62_clean-brightgreen)](https://www.virustotal.com/gui/file/9da36bb9ec04fd78f54182187a53f18911b31dc28b2602b3455c8e8cacc6977d)
+[![Лицензия: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Тесты](https://github.com/vonavikon/music-search-mate-web/actions/workflows/tests.yml/badge.svg)](https://github.com/vonavikon/music-search-mate-web/actions/workflows/tests.yml) [![Бот в Telegram](https://img.shields.io/badge/%D0%B1%D0%BE%D1%82-music--search--mate-0071e3)](https://github.com/vonavikon/music-search-mate-bot) [![VirusTotal](https://img.shields.io/badge/VirusTotal-62%2F62_clean-brightgreen)](https://www.virustotal.com/gui/file/9da36bb9ec04fd78f54182187a53f18911b31dc28b2602b3455c8e8cacc6977d)
 
 # Music Search Mate Web
 
@@ -18,7 +18,7 @@
 
 ## Что это такое
 
-Music Search Mate работает как поиск по записям. Собственного каталога у сервиса нет: вы описываете песню, сервис ищет на открытых площадках (сначала на YouTube, затем на SoundCloud, если YouTube дал мало результатов) и собирает ответ из найденного. [Бот в Telegram](https://github.com/vonavikon/music-search-mate) делает то же самое в чате. В этом репозитории веб-версия; движок поиска у сайта и бота общий, он лежит в `services/`.
+Music Search Mate работает как поиск по записям. Собственного каталога у сервиса нет: вы описываете песню, сервис ищет на открытых площадках (сначала на YouTube, затем на SoundCloud, если YouTube дал мало результатов) и собирает ответ из найденного. [Бот в Telegram](https://github.com/vonavikon/music-search-mate-bot) делает то же самое в чате. В этом репозитории веб-версия; движок поиска у сайта и бота общий, он лежит в `services/`.
 
 Личного кабинета и профиля предпочтений нет. Каждый новый запрос в поле поиска начинается с нуля; помнит, что вы отвергли, только цепочка «Не то».
 

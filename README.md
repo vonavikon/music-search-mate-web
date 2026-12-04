@@ -1,4 +1,4 @@
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Tests](https://github.com/vonavikon/music-search-mate-web/actions/workflows/tests.yml/badge.svg)](https://github.com/vonavikon/music-search-mate-web/actions/workflows/tests.yml) [![Telegram bot](https://img.shields.io/badge/bot-music--search--mate-0071e3)](https://github.com/vonavikon/music-search-mate) [![VirusTotal](https://img.shields.io/badge/VirusTotal-62%2F62_clean-brightgreen)](https://www.virustotal.com/gui/file/9da36bb9ec04fd78f54182187a53f18911b31dc28b2602b3455c8e8cacc6977d)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Tests](https://github.com/vonavikon/music-search-mate-web/actions/workflows/tests.yml/badge.svg)](https://github.com/vonavikon/music-search-mate-web/actions/workflows/tests.yml) [![Telegram bot](https://img.shields.io/badge/bot-music--search--mate-0071e3)](https://github.com/vonavikon/music-search-mate-bot) [![VirusTotal](https://img.shields.io/badge/VirusTotal-62%2F62_clean-brightgreen)](https://www.virustotal.com/gui/file/9da36bb9ec04fd78f54182187a53f18911b31dc28b2602b3455c8e8cacc6977d)
 
 # Music Search Mate Web
 
@@ -18,7 +18,7 @@ The answer is a track card: title, artist, cover art, a short bio of the artist,
 
 ## What it is
 
-Music Search Mate is a search engine for recordings. It keeps no catalogue of its own: when you describe a song, it searches public platforms (YouTube first, SoundCloud when YouTube comes up short) and builds the answer from what it finds there. The Telegram bot [music-search-mate](https://github.com/vonavikon/music-search-mate) does the same in a chat. This repository is the web version; the two share the search engine in `services/`.
+Music Search Mate is a search engine for recordings. It keeps no catalogue of its own: when you describe a song, it searches public platforms (YouTube first, SoundCloud when YouTube comes up short) and builds the answer from what it finds there. The Telegram bot [music-search-mate](https://github.com/vonavikon/music-search-mate-bot) does the same in a chat. This repository is the web version; the two share the search engine in `services/`.
 
 There is no personal account and no taste profile. A query typed into the search field always starts a fresh search; only the "Nope" chain remembers what you rejected.
 

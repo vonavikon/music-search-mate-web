@@ -1,4 +1,4 @@
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Tests](https://github.com/vonavikon/music-search-mate-web/actions/workflows/tests.yml/badge.svg)](https://github.com/vonavikon/music-search-mate-web/actions/workflows/tests.yml) [![Telegram 机器人](https://img.shields.io/badge/bot-music--search--mate-0071e3)](https://github.com/vonavikon/music-search-mate) [![VirusTotal](https://img.shields.io/badge/VirusTotal-62%2F62_clean-brightgreen)](https://www.virustotal.com/gui/file/9da36bb9ec04fd78f54182187a53f18911b31dc28b2602b3455c8e8cacc6977d)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Tests](https://github.com/vonavikon/music-search-mate-web/actions/workflows/tests.yml/badge.svg)](https://github.com/vonavikon/music-search-mate-web/actions/workflows/tests.yml) [![Telegram 机器人](https://img.shields.io/badge/bot-music--search--mate-0071e3)](https://github.com/vonavikon/music-search-mate-bot) [![VirusTotal](https://img.shields.io/badge/VirusTotal-62%2F62_clean-brightgreen)](https://www.virustotal.com/gui/file/9da36bb9ec04fd78f54182187a53f18911b31dc28b2602b3455c8e8cacc6977d)
 
 # Music Search Mate Web
 
@@ -18,7 +18,7 @@
 
 ## 它是什么
 
-Music Search Mate 是一个录音作品的搜索引擎。它自己不保存曲库：你描述一首歌，它去公开平台搜索（先搜 YouTube，YouTube 结果太少时再搜 SoundCloud），用找到的内容拼出答案。[Telegram 机器人](https://github.com/vonavikon/music-search-mate)在聊天里做的是同一件事。本仓库是网页版，两者共用 `services/` 里的搜索引擎。
+Music Search Mate 是一个录音作品的搜索引擎。它自己不保存曲库：你描述一首歌，它去公开平台搜索（先搜 YouTube，YouTube 结果太少时再搜 SoundCloud），用找到的内容拼出答案。[Telegram 机器人](https://github.com/vonavikon/music-search-mate-bot)在聊天里做的是同一件事。本仓库是网页版，两者共用 `services/` 里的搜索引擎。
 
 没有个人账号，也没有口味画像。在搜索框里输入的每个新请求都从头开始一次新的搜索；只有“Nope”链条记得你否掉过什么。
 
