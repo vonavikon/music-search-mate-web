@@ -6,7 +6,7 @@
 
 Une application web qui trouve une chanson à partir d'une description en langage naturel : une ligne de paroles, une ambiance, la scène du film où vous l'avez entendue. **En ligne :** [musicsearchmate.pro](https://musicsearchmate.pro) · **Bot Telegram :** [@music_search_mate_bot](https://t.me/music_search_mate_bot)
 
-![Capture d'écran : une demande en langage naturel devient des requêtes, le meilleur candidat est retenu, la fiche s'ouvre avec les paroles et le titre se joue dans le lecteur fixé](docs/how-it-works.gif)
+![Enregistrement d'écran : une demande en langage naturel devient des requêtes, le meilleur candidat est retenu, la fiche s'ouvre avec les paroles et le titre se joue dans le lecteur fixé](docs/how-it-works.gif)
 
 *Environ 45 secondes, sans son, interface en anglais. Une demande passe par quatre étapes (lire, chercher, choisir, remplir la fiche). Ensuite « Nope » prend le candidat suivant du même pool, « Yes » met le titre dans la file et « Find similar » lance une nouvelle recherche à partir de la fiche. [MP4, fréquence d'images complète](docs/how-it-works.mp4).*
 
@@ -134,6 +134,10 @@ La qualité de la recherche dépend de la façon dont le LLM vous comprend. yt-d
 Le service est un outil de recherche, pas une bibliothèque musicale, et il ne publie rien de lui-même : l'audio vient des plateformes sources et les droits restent aux auteurs. Pour lire et livrer des fichiers, le serveur garde des copies temporaires. Après une recherche, il va chercher d'avance le titre trouvé et conserve le fichier 30 minutes par défaut, au cas où le visiteur le lise ou le télécharge. Les titres les plus joués vivent plus longtemps dans un pool borné (500 Mo par défaut) pour qu'une nouvelle écoute démarre tout de suite. Le reste sur le disque sont des caches : résultats de recherche, métadonnées, paroles et images de partage. Les pochettes affichées pendant une recherche viennent d'un cache préconstruit (`web/static/artcache/`) absent du dépôt ; sans lui, l'animation est ignorée. On peut donner à une instance propre les cookies d'un compte YouTube pour éviter les vérifications anti-bots : `YTDLP_COOKIEFILE` est le chemin du fichier de cookies et, sous Docker, le fichier doit se trouver sous les volumes montés `data/` ou `temp/`. YouTube peut bloquer ce compte pour cela.
 
 Il n'y a pas d'API publique prise en charge : les routes HTTP servent le propre front du site.
+
+## Miroir et signalements de bugs
+
+Ce dépôt est un miroir en lecture seule: il est régénéré à partir des sources privées à chaque version, donc une pull request ne peut pas être fusionnée telle quelle (le mainteneur les lit toutes et reporte ce qui convient). Les rapports de bugs sont les bienvenus dans [Issues](https://github.com/vonavikon/music-search-mate-web/issues). Pour un mauvais titre, ajoutez votre requête, le titre obtenu et celui que vous cherchiez. Problèmes de sécurité: écrivez en privé via la [page de contact](https://musicsearchmate.pro/contact) plutôt qu'un issue public.
 
 ## Licence
 

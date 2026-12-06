@@ -5897,7 +5897,8 @@
     if (meta) meta.setAttribute('content', T.metaDescription);
     const heroLeadNode = document.getElementById('heroLead');
     if (heroLeadNode) heroLeadNode.textContent = T.heroLead;
-    if (dockEls.miniDock) dockEls.miniDock.setAttribute('aria-label', T.dockExpandAria);
+    const miniDockBtn = document.getElementById('miniDock');
+    if (miniDockBtn) miniDockBtn.setAttribute('aria-label', T.dockExpandAria);
     const navLinks = document.querySelector('.msm-pagelinks');
     if (navLinks) navLinks.setAttribute('aria-label', T.navAria);
     els.input.placeholder = T.searchPlaceholder;

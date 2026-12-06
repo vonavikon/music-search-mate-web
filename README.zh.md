@@ -135,6 +135,10 @@ python -m pytest tests/ -q
 
 没有受支持的公开 API：HTTP 接口只服务网站自己的前端。
 
+## 镜像与问题反馈
+
+本仓库是只读镜像：每次发布后都会从私有源码重新生成，因此拉取请求无法直接合并（维护者会阅读每一个请求，并把合适的改动移植过去）。欢迎在 [Issues](https://github.com/vonavikon/music-search-mate-web/issues) 中报告问题。如果找错了歌，请附上你的查询、得到的歌曲和你想要的那首。安全问题请通过[联系页面](https://musicsearchmate.pro/contact)私下告知，不要公开提 issue。
+
 ## 许可证
 
 描边图标来自 [Feather](https://feathericons.com)（MIT），服务商标记来自 [Simple Icons](https://simpleicons.org)（CC0）；详见 `THIRD_PARTY_LICENSES.md`。

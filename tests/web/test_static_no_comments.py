@@ -1,6 +1,6 @@
 """The static files of the site hold no comments except the file header.
 
-So that DevTools shows no development artifacts: wave numbers, decision
+So that DevTools shows no development artifacts: internal marks, work
 stories, names. All the static files are checked here, block comments and
 CSS too.
 

@@ -1,8 +1,8 @@
 """Texts of the release announcement (broadcast + EN/RU toggle).
 
-Single source of truth: scripts/broadcast.py sends these, the `bc:` callback
+Single source of truth: a standalone script sends these, the `bc:` callback
 in bot/handler.py swaps them in place. Kept in a dependency-free module so
-the stdlib-only script can import it inside the container.
+a stdlib-only script can import it inside the container.
 """
 BROADCAST_TEXTS = {
     "ru": ("Привет! Мы обновили алгоритм поиска, теперь он работает "

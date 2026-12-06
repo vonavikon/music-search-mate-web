@@ -122,7 +122,7 @@ CREATE INDEX IF NOT EXISTS idx_file_cache_updated ON file_cache(updated_at);
 """
 
 # Live-session TTL: how long to keep the "current track" for "more like this".
-SESSION_TTL = 20 * 60  # seconds (spec: 10-30 min, 20 chosen)
+SESSION_TTL = 20 * 60  # seconds (a live session is meant to last 10 to 30 minutes, 20 chosen)
 
 # Per-session cache of shown video_id (refinement excludes them for "no repeats").
 MAX_SHOWN = 50  # cap so the cache doesn't grow unbounded in a long session

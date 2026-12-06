@@ -57,7 +57,7 @@ def test_front_loader_wiring():
 def test_event_whitelist_and_versions():
     import web.analytics as A
     assert "facts_shown" in A.EVENT_NAMES
-    assert "app.js?v=153" in _HTML and "components.css?v=133" in _HTML
+    assert "app.js?v=154" in _HTML and "components.css?v=133" in _HTML
 
 
 def test_youtube_link_on_card():
@@ -71,4 +71,4 @@ def test_youtube_link_on_card():
     assert "https://www.youtube.com/watch?v=" in _APP_JS
     assert "svc_click', { service: 'youtube' }" in _APP_JS
     html = _HTML
-    assert "app.js?v=153" in html and "components.css?v=133" in html
+    assert "app.js?v=154" in html and "components.css?v=133" in html

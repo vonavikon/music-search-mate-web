@@ -137,4 +137,4 @@ def test_static_versions_bumped_on_every_page():
         html = (STATIC / name).read_text(encoding="utf-8")
         assert "components.css?v=133" in html, name
         assert "player.css?v=29" in html, name
-    assert "app.js?v=153" in (STATIC / "index.html").read_text(encoding="utf-8")
+    assert "app.js?v=154" in (STATIC / "index.html").read_text(encoding="utf-8")

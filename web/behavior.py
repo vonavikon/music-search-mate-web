@@ -50,25 +50,21 @@ default, 0 = off; cap WEB_BEHAVIOR_CACHE_SIZE, 4096 by default, oldest
 entries evicted): sqlite is not touched on every request. Thread-safe
 (threading.Lock, sections without await). Key = (uid, ip_hash, window).
 
-Wiring (the module itself does not touch app.py): in the /api/search and
-/api/search/stream handlers (optionally /api/resolve) BEFORE
-_ladder_register, for example:
+Wiring (the module itself does not touch app.py): the request handlers of
+app.py ask through the helper _tightened() before they register the request
+on the ladder:
 
-    from web import behavior
     v = await behavior.verdict(app.state.events,
-        uid=request.cookies.get("msm_puid") or _sid(request),
-        ip_hash=app.state.events.ip_hash(ip),
-        window_minutes=10)
+        uid=<visitor id>, ip_hash=app.state.events.ip_hash(ip))
     if v["action"] == "tighten":
-        log.info("behavior tighten: %s", v["reasons"])
-        # reduced quota, x0.2 at every ladder level, for this sid/ip
+        ...  # reduced quota, x0.2 at every ladder level, for this sid/ip
 
 uid is the puid, or the sid without it (the server twins write the uid
 with the same priority); ip_hash is computed by the same events.ip_hash(ip)
 that wrote the events.
-The 45 s cache keeps the check cheap: the heavy SELECT runs at most once
-per TTL per subject. Every threshold below is set through the environment
-and read on every call.
+The verdict cache keeps the check cheap: the heavy SELECT runs at most
+once per TTL per subject. Every threshold below is set through the
+environment and read on every call.
 """
 import logging
 import os

@@ -115,7 +115,7 @@ def test_index_bumped_to_v98():
     html = _HTML.read_text(encoding="utf-8")
     assert len(re.findall(r"\?v=90", html)) == 1
     assert "tokens.css?v=91" in html
-    assert "app.js?v=153" in html
+    assert "app.js?v=154" in html
     assert "components.css?v=133" in html
     assert "base.css?v=91" in html and "bg.js?v=92" in html
     assert "player.css?v=29" in html

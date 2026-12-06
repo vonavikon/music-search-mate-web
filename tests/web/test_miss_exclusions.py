@@ -465,5 +465,5 @@ def test_index_html_bumps_app_js_version():
     """index.html loads app.js with a bumped ?v= version, so the browser cache
     picks up the Find similar button and web-vitals changes."""
     html = _INDEX_HTML.read_text(encoding="utf-8")
-    assert "app.js?v=153" in html
+    assert "app.js?v=154" in html
     assert "app.js?v=98" not in html

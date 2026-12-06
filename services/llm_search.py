@@ -39,8 +39,8 @@ from services.pipelines.legacy import _PERF_DATE
 # choke point groups by the SAME relation the pre-rank diversity guard uses.
 from services.pipelines._diversity import _same_record, _title_tokens
 # Stub reaction to a prompt injection: vendored copy of the
-# vonavikon/injection-reaction package (services/vendor, see
-# scripts/vendor_injection_reaction.sh).
+# vonavikon/injection-reaction package (services/vendor; the source commit
+# and the file hashes are recorded in INJECTION_REACTION_SOURCE).
 from services.vendor import injection_reaction as _inj
 
 _log = logging.getLogger("bot.llm_search")
@@ -2762,11 +2762,9 @@ def _performer_key(cand) -> str:
     title_perf = _title_performer(getattr(cand, "title", ""))
     # canonical_artist loses only when it merely echoes the CHANNEL while
     # the title credits a performer: that is the enrich layer's fallback for
-    # fan uploads (the trace sample carried artist=<channel> on 425 of 454
-    # enriched rows: «afrosmaximus» on «Two Steps From Hell - Heart of
-    # Courage»), not a resolved artist. A canonical naming someone the
-    # channel does not («Don Toliver» for «Sonny Hayes - Lose My Mind» on
-    # «F4STR») keeps its priority.
+    # fan uploads (in the trace sample the channel stood as the artist on most
+    # of the enriched rows), not a resolved artist. A canonical naming a
+    # performer the channel name does not mention keeps its priority.
     if _names_performer(key) and not (title_perf
                                       and key.replace(" ", "") == _channel_performer(
                                           getattr(cand, "channel", ""))):
@@ -4090,7 +4088,7 @@ async def search_candidates(
 
         # --- confirmed-track card override ---
         # The best candidate may be a fan upload whose ytdlp-enriched artist
-        # is the UPLOADER («吳昇諳»), while the fact search already confirmed
+        # is the UPLOADER (a fan channel), while the fact search already confirmed
         # the real record. When confirmed.track is set and the best
         # candidate matches it, the confirmed names override the card's
         # canonical fields - the handler and the web card already prefer

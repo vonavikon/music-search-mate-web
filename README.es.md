@@ -135,6 +135,10 @@ El servicio es una herramienta de búsqueda, no una biblioteca musical, y no pub
 
 No hay una API pública con soporte: los endpoints HTTP sirven al propio front del sitio.
 
+## Espejo y reportes de errores
+
+Este repositorio es un espejo de solo lectura: se regenera a partir del código fuente privado en cada versión, así que una pull request no se puede fusionar tal cual (el mantenedor lee todas y traslada lo que encaja). Los reportes de errores son bienvenidos en [Issues](https://github.com/vonavikon/music-search-mate-web/issues). Si el track no es el que buscabas, añade tu consulta, el track que recibiste y el que tenías en mente. Problemas de seguridad: escríbelos en privado a través de la [página de contacto](https://musicsearchmate.pro/contact), no en un issue público.
+
 ## Licencia
 
 Los iconos de trazo vienen de [Feather](https://feathericons.com) (MIT), las marcas de los servicios de [Simple Icons](https://simpleicons.org) (CC0); más detalles en `THIRD_PARTY_LICENSES.md`.

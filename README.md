@@ -134,6 +134,10 @@ The service is a search tool, not a music library, and it publishes nothing of i
 
 There is no supported public API: the HTTP endpoints serve the site's own front end.
 
+## Mirror and bug reports
+
+This repository is a read-only mirror: it is regenerated from the private source on every release, so a pull request cannot be merged as is (the maintainer reads every one and ports what fits). Bug reports are welcome in [Issues](https://github.com/vonavikon/music-search-mate-web/issues). For a wrong track, add your query, the track you got and the one you meant. Security problems: please write privately through the [contact page](https://musicsearchmate.pro/contact) instead of a public issue.
+
 ## License
 
 Stroke icons come from [Feather](https://feathericons.com) (MIT), brand marks from [Simple Icons](https://simpleicons.org) (CC0); see `THIRD_PARTY_LICENSES.md`.
