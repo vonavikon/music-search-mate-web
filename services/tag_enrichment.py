@@ -44,7 +44,9 @@ def enrich(
 
     artwork - path to the album cover (iTunes); falls back to fallback_thumb
     (video thumbnail from yt-dlp). Input and output are the same container
-    (m4a); the codec is unchanged.
+    (m4a or mp3); the codec is unchanged. For mp3 the tags are written as
+    ID3v2.3 (the version every player and car head unit reads) with the cover
+    as an APIC picture.
     """
     p = Path(audio_path)
     if not p.exists():
@@ -71,7 +73,10 @@ def enrich(
         args += ["-metadata", f"album={album}"]
     if year:
         args += ["-metadata", f"date={year}", "-metadata", f"year={year}"]
-    tmp = str(p.with_suffix(".tagged.m4a"))
+    ext = p.suffix.lower() if p.suffix.lower() in (".m4a", ".mp3") else ".m4a"
+    if ext == ".mp3":
+        args += ["-id3v2_version", "3"]
+    tmp = str(p.with_name(f"{p.stem}.tagged{ext}"))
     args += [tmp]
 
     try:

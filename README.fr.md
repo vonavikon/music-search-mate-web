@@ -31,7 +31,7 @@ Il n'y a ni compte personnel ni profil de goûts. Une demande saisie dans le cha
 - **Surprends-moi.** Le dé distribue l'une des 38 demandes prêtes à l'emploi (un genre, un instrument, une scène, une région, une source ou un « ça ressemble à ») avec un titre vérifié : il existe et il se joue.
 - **Lecteur et file d'attente.** Chaque titre marqué « Yes » rejoint la file et se joue dans le lecteur fixé, l'un après l'autre. Là où les paroles ont des timings, la ligne en cours suit la lecture.
 - **Partager.** Une fiche s'ouvre par lien, `/t/<videoId>`, avec une image d'aperçu dans les messageries.
-- **Téléchargements.** L'audio en fichier `.m4a` avec les tags artiste, titre et album et la pochette. 30 téléchargements par jour et par visiteur par défaut.
+- **Téléchargements.** L'audio en fichier `.m4a` avec les tags artiste, titre et album et la pochette. 30 téléchargements par jour et par IP par défaut.
 - **Deux langues.** Russe et anglais, on change dans l'en-tête de la page.
 
 ## Comment fonctionne la recherche

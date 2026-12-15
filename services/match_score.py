@@ -247,7 +247,7 @@ def _channel_is_reference(channel: str, ref_key: str) -> bool:
     return bool(ref_key) and _norm(ch) == ref_key
 
 
-def score_candidate(c, target: dict, intent: str, llm_score: float,
+def score_candidate(c, target: dict, llm_score: float,
                     ref_key: str = "") -> Scored:
     """Score a candidate. target={artist,track} for this_track, else {}.
     c is a Candidate object (title/channel/duration/views/is_noise). llm_score is the LLM#2 rank-score.

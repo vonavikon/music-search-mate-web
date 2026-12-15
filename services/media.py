@@ -9,9 +9,11 @@ import asyncio
 import contextlib
 import json
 import logging
+import math
 import os
 import re
 import shutil
+import signal
 import sys
 import tempfile
 import time
@@ -50,6 +52,423 @@ _VIDEO_COMPACT_MAX_HEIGHT = 480
 # --max-filesize limit, 48MB of the 50MB Bot API cap): re-fetching one step
 # lower is cheaper than an upload Telegram will reject.
 _VIDEO_FALLBACK_CHAIN = ("best", "480", "360", "240")
+
+# Audio profiles of the downloader: (yt-dlp format selector, container, encode
+# quality, nominal kbps for the size estimate).
+#
+# Every profile takes a ready AAC first (YouTube serves it as itag 140): for
+# "m4a", what every track gets, that is the whole job, the stream is copied
+# and no encoder runs. Measured on the prod host for a 51-minute mix: 17 s
+# and 50 MB, against 305 s and 146 MB for the old top-audio re-encode to AAC
+# at max VBR (a 376 kbps file out of a 130 kbps stream). The MP3 profiles
+# encode that same AAC: decoding it costs 2.5 times less than the Opus stream
+# (192 s against 240 s for the mix). When the source has no ready AAC the
+# selector falls back to the top audio.
+# "mp3-<kbps>": re-encoded to MP3 at a fixed bitrate (libmp3lame; libshine is
+# only about a quarter faster and clearly worse below 192k).
+AUDIO_PROFILES: dict[str, tuple[str, str, str, int]] = {
+    "m4a":     ("bestaudio[ext=m4a]/bestaudio", "m4a", "", 129),
+    "mp3-320": ("bestaudio[ext=m4a]/bestaudio", "mp3", "320K", 320),
+    "mp3-192": ("bestaudio[ext=m4a]/bestaudio", "mp3", "192K", 192),
+    "mp3-128": ("bestaudio[ext=m4a]/bestaudio", "mp3", "128K", 128),
+    "mp3-64":  ("bestaudio[ext=m4a]/bestaudio", "mp3", "64K",   64),
+    "mp3-32":  ("bestaudio[ext=m4a]/bestaudio", "mp3", "32K",   32),
+}
+# A failed convert is retried once with this profile: the old pair (m4a fails
+# -> mp3 320K) and, for an mp3 profile, the m4a path.
+_AUDIO_PROFILE_FALLBACK = {"m4a": "mp3-320", **{p: "m4a" for p in AUDIO_PROFILES if p != "m4a"}}
+# Containers yt-dlp may leave behind for a "bestaudio" pick
+_AUDIO_EXTS = (".m4a", ".mp3", ".webm", ".opus", ".ogg", ".aac", ".flac", ".wav")
+_MP3_ENCODER = "libmp3lame"
+_FFMPEG_OUT_TIME_RE = re.compile(rb"out_time=(\d+):(\d+):(\d+(?:\.\d+)?)")
+
+
+# The splitter (a long file cut into its tracks on the pauses). A gap between
+# two tracks has a core of true silence, and around the core it reaches out
+# through the quiet tail of the fade. The loudness of the sound is read as
+# the RMS level of every 100 ms. One absolute threshold does not do (measured
+# on real recordings, 14.12): the gaps of a studio album of 1959 hold from
+# half a second to 1.6 s of digital silence after a fade, while the quiet
+# passages of a continuous mix are music at -30..-40 dB without a core, and
+# its hard edits hold under half a second of silence. A mix has no gaps then,
+# and the splitter says so instead of inventing a boundary.
+_GAP_CORE_DB = -70.0    # under this a frame is true silence
+_GAP_CORE_SEC = 0.5     # a core lasts at least this long
+_GAP_TAIL_DB = -50.0    # the gap reaches out from its core through frames this quiet
+_GAP_BLIP_SEC = 0.3     # a click inside a gap is stepped over
+_ENV_RATE = 8000        # the envelope: the sound at 8 kHz...
+_ENV_FRAME = 800        # ...in frames of 800 samples, 100 ms each
+_ENV_DT = _ENV_FRAME / _ENV_RATE
+_ENV_KEY = "lavfi.astats.Overall.RMS_level"
+_ENV_LEVEL_RE = re.compile(r"=\s*(-?\d+(?:\.\d+)?|-inf|nan)")
+# A piece shorter than this is glued to its neighbour (a count-in, a stray
+# knock between tracks); the leading pause is cut off whole, so is the
+# trailing one.
+_SPLIT_MIN_PART_SEC = 20.0
+_LEAD_SILENCE_SEC = 1.0   # a pause starting within this of 0: the head of the file
+_TAIL_SILENCE_SEC = 0.5   # a pause ending within this of the end: the tail
+_CUT_TIMEOUT = 120  # a copy of one piece: seconds even for hours of sound
+
+
+def parse_envelope(text: str) -> list[float]:
+    """The loudness envelope from what ffmpeg logged: ametadata prints every
+    frame at the info level, one line per 100 ms of the kind
+    [Parsed_ametadata_2 @ 0x5...] lavfi.astats.Overall.RMS_level=-23.4
+    Digital silence (-inf) is -120, so is nan; a value that cannot be read is
+    0, loud: a line dropped here would move every later frame, and a loud
+    frame can never make a gap."""
+    out = []
+    for line in (text or "").splitlines():
+        at = line.find(_ENV_KEY + "=")
+        if at < 0:
+            continue
+        m = _ENV_LEVEL_RE.match(line, at + len(_ENV_KEY))
+        try:
+            out.append(-120.0 if m and m.group(1) in ("-inf", "nan") else float(m.group(1)) if m else 0.0)
+        except ValueError:
+            out.append(0.0)
+    return out
+
+
+def _reach(quiet: list, i: int, step: int, max_blip: int) -> int:
+    """From the edge of a core outwards through the quiet frames. An
+    excursion of more than max_blip loud frames ends the gap at the last
+    quiet one. Returns the first frame of the gap going left (step -1) and
+    the frame after the last one going right (step 1)."""
+    last = i
+    excursion = 0
+    pos = i
+    while 0 <= pos + step < len(quiet):
+        pos += step
+        if quiet[pos]:
+            last, excursion = pos, 0
+            continue
+        excursion += 1
+        if excursion > max_blip:
+            break
+    return last if step < 0 else last + 1
+
+
+def gaps_from_envelope(levels, dt: float = _ENV_DT) -> list[tuple[float, float]]:
+    """The gaps between the tracks of a file from its loudness envelope:
+    [(start, end)] in seconds. A gap is a core of true silence (frames under
+    _GAP_CORE_DB for _GAP_CORE_SEC or longer) with the quiet tail around it
+    (frames under _GAP_TAIL_DB; an excursion shorter than _GAP_BLIP_SEC, a
+    click, is stepped over). Two cores inside one quiet stretch are one gap."""
+    n = len(levels)
+    min_core = max(1, math.ceil(_GAP_CORE_SEC / dt - 1e-6))
+    max_blip = int(_GAP_BLIP_SEC / dt + 1e-6)
+    quiet = [x <= _GAP_TAIL_DB for x in levels]
+    spans = []
+    i = 0
+    while i < n:
+        if levels[i] > _GAP_CORE_DB:
+            i += 1
+            continue
+        j = i
+        while j < n and levels[j] <= _GAP_CORE_DB:
+            j += 1
+        if j - i >= min_core:
+            spans.append((_reach(quiet, i, -1, max_blip), _reach(quiet, j - 1, 1, max_blip)))
+        i = j
+    # The reach of a core runs into the next core when a click separates
+    # them: that second span lies inside the first one already, so it is one
+    # gap. Two cores farther apart than a click stay two gaps.
+    merged: list[tuple[int, int]] = []
+    for a, b in spans:
+        if merged and a <= merged[-1][1]:
+            continue
+        merged.append((a, b))
+    return [(round(a * dt, 3), round(b * dt, 3)) for a, b in merged]      # to a millisecond
+
+
+def split_parts(silences, total, *, min_part: float = _SPLIT_MIN_PART_SEC) -> list[tuple[float, float]]:
+    """Where the tracks of a file are, from its pauses: [(start, end)].
+    A cut goes into the middle of each pause, the leading pause is cut off
+    whole, so is the trailing one; a piece shorter than min_part is glued to
+    the piece before it (the first one, to the piece after it). Fewer than
+    two pieces means there was nothing to split: [] is returned."""
+    try:
+        total = float(total or 0)
+    except (TypeError, ValueError):
+        return []
+    if not silences or total <= 0:
+        return []
+    start0, end0, cuts = 0.0, total, []
+    for s, e in silences:
+        try:
+            s = max(0.0, float(s))
+            e = total if e is None else float(e)
+        except (TypeError, ValueError):
+            continue
+        if e <= s:
+            continue
+        if s <= _LEAD_SILENCE_SEC:
+            start0 = e               # the head: the first track starts here
+        elif e >= total - _TAIL_SILENCE_SEC:
+            end0 = s                 # the tail: the last track ends here
+        else:
+            cuts.append((s + e) / 2)
+    bounds = [start0] + sorted(c for c in cuts if start0 < c < end0) + [end0]
+    pieces = [(bounds[i], bounds[i + 1]) for i in range(len(bounds) - 1)]
+    merged: list[tuple[float, float]] = []
+    short_head = None
+    for a, b in pieces:
+        if b - a <= 0:
+            continue
+        if b - a < min_part:
+            if merged:
+                merged[-1] = (merged[-1][0], b)
+            else:
+                short_head = (a if short_head is None else short_head[0], b)
+            continue
+        if short_head:
+            a = short_head[0]
+            short_head = None
+        merged.append((a, b))
+    return merged if len(merged) >= 2 else []
+
+
+# ---- the tracks of a file from its chapters or its track list ----
+# Measured on 15.12: a vinyl rip has no silence between its tracks (the
+# needle sits at -45..-57 dB) and a continuous album upload has none either,
+# so the pauses cannot name the tracks; but such videos carry them as
+# YouTube chapters or as a list in the description, in the shapes seen on
+# real uploads: "0:00 Black Dog", "1. Highway Star 00:00", "3. Wild World
+# (7:39)", "00:00 - 3:45 Title", "01 - Cat Stevens - Wild World 7:39". These
+# name a track exactly, title included.
+_TRACK_MIN_SEC = 10.0      # a shorter named piece joins the one before it (the first: after)
+_TRACK_LEAD_SEC = 30.0     # a list that starts this late leaves a piece before it
+_TRACK_MIN_LINES = 3       # fewer timestamped lines in a description is no track list
+_TRACK_TITLE_MAX = 80
+_TS_RE = r"(?:[0-9]{1,2}:)?[0-9]{1,3}:[0-5][0-9]"      # 1:05, 01:05, 75:30, 1:02:05
+_TS_FULL_RE = re.compile(_TS_RE)
+# a line that opens with the time: an optional bullet or number, the time,
+# optional brackets and dashes, then the title
+_TRACK_LEAD_RE = re.compile(
+    r"^\s*(?:[-*>•·]|\d{1,3}[.)]|[\[({])?\s*(?P<ts>" + _TS_RE
+    + r")\s*[)\]}\-–—•:,]*\s*(?P<title>.*?)\s*$")
+# a line that ends with the time: "1. Highway Star 00:00", "3. Wild World (7:39)";
+# the time may be a range, its start is the track's ("Wild World (0:00-5:10)")
+_TRACK_TAIL_RE = re.compile(
+    r"^\s*(?:(?P<num>\d{1,3})[.)]\s+)?(?P<title>.*?)\s*[({\[]?\s*(?P<ts>" + _TS_RE
+    + r")(?:\s*[-–—~]\s*" + _TS_RE + r")?\s*[)}\]]?\s*$")
+# "00:00 - 3:45 Title": a range with a dash, the title after it; the start is the track's
+_TRACK_RANGE_RE = re.compile(
+    r"^\s*(?:[-*>•·]|\d{1,3}[.)]|[\[({])?\s*(?P<ts>" + _TS_RE
+    + r")\s*[-–—~]\s*" + _TS_RE + r"[\s:•,]*?(?P<title>.+?)\s*$")
+# a sentence that leaves off with its time is no track ("Interview at 0:10")
+_TRACK_HANG_RE = re.compile(r"\s(?:at|on|from|by|in|since|until|till|starting|beginning)\s*$|\s@\s*$",
+                            re.IGNORECASE)
+# a time put on a call to action is no track, wherever it stands in the list
+# ("0:00 Subscribe for more" opening it, "42:00 Thanks for watching" closing it)
+_TRACK_CTA_RE = re.compile(
+    r"subscri|подпис|спасибо за просмотр"
+    r"|thanks?\s+(?:you\s+)?for\s+(?:watching|listening)"
+    r"|\b(?:on|на)\s+(?:instagram|facebook|twitter|tiktok|telegram|spotify|apple\s+music|deezer|tidal"
+    r"|amazon\s+music|bandcamp|soundcloud|patreon|youtube|яндекс\s+музык|vk)"
+    r"|^(?:link|links|listen|stream|download|buy|order|pre\s?-?\s?save|pre\s?-?\s?order|out\s+now"
+    r"|new\s+(?:album|single|ep|track|video|song)|like|follow)\b.{0,60}"
+    r"\b(?:here|now|below|description|link|free|itunes|spotify|apple|deezer|tidal|amazon|bandcamp"
+    r"|youtube|comment|share|subscrib|more|next)"
+    r"|^notifications?\b|click\s+here|next\s+video",
+    re.IGNORECASE)
+
+
+def _ts_sec(ts: str) -> float:
+    """Seconds of a time as a track list writes it: 1:05, 01:05, 1:02:05."""
+    parts = [int(x) for x in str(ts).split(":")]
+    sec = 0.0
+    for p in parts:
+        sec = sec * 60 + p
+    return sec
+
+
+def _clean_track(title) -> str:
+    """A track title for a list, a file name and a tag: one line, no links,
+    no number in front (the chapters YouTube makes of a list carry it:
+    "1. Highway Star"; so does a numbered list: "01 - Cat Stevens"), at most
+    _TRACK_TITLE_MAX characters."""
+    t = re.sub(r"https?://\S+", " ", str(title or ""))
+    t = re.sub(r"[\x00-\x1f\x7f]+", " ", t)
+    t = re.sub(r"^\d{1,3}(?:[.)]\s+|\s*[-–—]\s+)", "", t.strip())
+    return re.sub(r"\s+", " ", t).strip(" .-–—:")[:_TRACK_TITLE_MAX].rstrip(" .-–—:")
+
+
+def _track_mark(line: str):
+    """(time in seconds, title) of a line of a track list, or None when the
+    line is no track: no time, no title, a link, a call to action, a sentence
+    that leaves off with its time, a title that is a time itself."""
+    if "://" in line:
+        return None
+    m = _TRACK_RANGE_RE.match(line) or _TRACK_LEAD_RE.match(line)
+    if m:
+        title = m.group("title")
+    else:
+        m = _TRACK_TAIL_RE.match(line)
+        if not m or _TRACK_HANG_RE.search(m.group("title")):
+            return None
+        title = m.group("title")
+    title = _clean_track(title)
+    if not title or _TS_FULL_RE.fullmatch(title) or _TRACK_CTA_RE.search(title):
+        return None
+    return _ts_sec(m.group("ts")), title
+
+
+def _tracks(marks, total, minimum: int, into: float = 0.0) -> list[tuple[float, float, str]]:
+    """The pieces of a list of (start, title) marks over a file of `total`
+    seconds: [(start, end, title)]. A mark that does not start later than the
+    one before it, or lies at or past the end of the file, is passed over: a
+    line after the list, a list written out twice, a description of a longer
+    cut. What stays must be `minimum` or more marks, and (into) the last of
+    them must reach that share of the file: a few times scattered over a
+    description are no track list. A list that starts _TRACK_LEAD_SEC or
+    later leaves an untitled piece before it (a shorter lead-in belongs to
+    the first track); a piece under _TRACK_MIN_SEC joins the one before it
+    (the first one: the one after)."""
+    try:
+        total = float(total or 0)
+    except (TypeError, ValueError):
+        return []
+    inside: list[tuple] = []
+    prev = -1.0
+    for start, title in marks:
+        try:
+            start = float(start)
+        except (TypeError, ValueError):
+            continue
+        if start != start or start <= prev or start < 0 or start >= total:
+            continue
+        prev = start
+        inside.append((start, title))
+    if not total > 0 or len(inside) < minimum or inside[-1][0] < total * into:
+        return []
+    pieces: list[list] = [[start, total, title] for start, title in inside]
+    for i in range(len(pieces) - 1):
+        pieces[i][1] = pieces[i + 1][0]
+    if pieces[0][0] > _TRACK_LEAD_SEC:
+        pieces.insert(0, [0.0, pieces[0][0], ""])     # before the first track
+    else:
+        pieces[0][0] = 0.0                             # a short lead-in belongs to the first track
+    kept: list[list] = []
+    for p in pieces:
+        if kept and p[1] - p[0] < _TRACK_MIN_SEC:
+            kept[-1][1] = p[1]
+            continue
+        kept.append(p)
+    while len(kept) > 1 and kept[0][1] - kept[0][0] < _TRACK_MIN_SEC:
+        kept[1][0] = kept[0][0]
+        kept.pop(0)
+    return [(a, b, t) for a, b, t in kept]
+
+
+def tracks_from_chapters(chapters, total) -> list[tuple[float, float, str]]:
+    """The tracks of a file from the chapters of its video, as yt-dlp
+    returns them (start_time, end_time, title): [(start, end, title)]. Two
+    chapters or more that lie inside the file; anything less is no list: []."""
+    marks = []
+    for c in chapters or []:
+        if isinstance(c, dict):
+            marks.append((c.get("start_time"), _clean_track(c.get("title"))))
+    return _tracks(marks, total, minimum=2)
+
+
+def tracks_from_description(text, total) -> list[tuple[float, float, str]]:
+    """The tracks of a file from the track list in the description of its
+    video: [(start, end, title)], [] when there is none. A track list is
+    _TRACK_MIN_LINES or more lines that carry a time and a title, their
+    times growing, the last one a quarter into the file or later (a last
+    track may be a long one)."""
+    marks = []
+    for line in str(text or "").splitlines():
+        got = _track_mark(line)
+        if got:
+            marks.append(got)
+    if len(marks) < _TRACK_MIN_LINES:
+        return []
+    return _tracks(marks, total, minimum=_TRACK_MIN_LINES, into=0.25)
+
+
+# what follows the dash in "Song - Remastered 2011": a note on the version, so
+# the part before the dash is the song, not its performer
+_TRACK_VERSION_RE = re.compile(
+    r"^(?:remaster(?:ed)?|live|acoustic|instrumental|a(?:ca)?pella|demo|karaoke|remix|alternate"
+    r"|extended|orchestral|reprise|outtake|(?:radio|single|album|mono|stereo|studio)\s+"
+    r"(?:edit|version|mix|recording))\b", re.IGNORECASE)
+
+
+def split_artist(title: str) -> tuple[str, str]:
+    """("Artist - Track") of a track title as ("Artist", "Track"); a title
+    without a dash keeps ("", title): the tags of the piece take the
+    channel as the performer then. So does "Song - Remastered": the part
+    before the dash is the song there."""
+    t = str(title or "")
+    for sep in (" - ", " – "):
+        if sep in t:
+            artist, _, track = t.partition(sep)
+            artist, track = artist.strip(), track.strip()
+            if artist and track and not _TRACK_VERSION_RE.match(track):
+                return artist, track
+    return "", t
+
+
+class _AudioConvertError(RuntimeError):
+    """The engine's own ffmpeg step failed or timed out (see MediaService._convert_audio)."""
+
+
+def _source_kbps(info: dict) -> float:
+    """Bitrate of the downloaded stream as yt-dlp recorded it (0 = unknown)."""
+    try:
+        fid = info.get("format_id")
+        for f in info.get("formats") or []:
+            if f.get("format_id") == fid and (f.get("abr") or f.get("tbr")):
+                return float(f.get("abr") or f.get("tbr"))
+        return float(info.get("abr") or info.get("tbr") or 0)
+    except (AttributeError, TypeError, ValueError):
+        return 0.0
+
+
+# Ceiling of one audio download. The old flat 180 s was enough for a song and
+# never for a mix or an audiobook: a 51-minute mix died exactly at 180 s (14
+# refusals in the logs of 7-14 December 2026). The ceiling now grows with the
+# length of the video. The download takes seconds; the cost is the encode:
+# libmp3lame needs about 2.3 s of CPU per minute of sound at the prod cap
+# (0.4 CPU; 192 s for the 51-minute mix at 0.25). 0.2 s per second of sound
+# covers two encodes sharing the cap (0.077) almost three times over; the
+# floor keeps the old ceiling for a track.
+_AUDIO_TIMEOUT_FLOOR = 180
+_AUDIO_TIMEOUT_PER_SEC = 0.2
+_AUDIO_TIMEOUT_CAP = 2700  # 45 min: a stalled job must not hold a slot forever
+
+
+def audio_profile(profile: str) -> str:
+    """A known profile key; anything else (old callbacks, garbage) is 'm4a'."""
+    p = (profile or "").strip().lower()
+    return p if p in AUDIO_PROFILES else "m4a"
+
+
+def audio_timeout(duration: int | None) -> int:
+    """Seconds one audio download may take. Without a known length: the old
+    flat 180 s (a track found by a search; the ready-AAC copy fits easily)."""
+    try:
+        d = int(duration or 0)
+    except (TypeError, ValueError):
+        d = 0
+    if d <= 0:
+        return _AUDIO_TIMEOUT_FLOOR
+    return min(_AUDIO_TIMEOUT_CAP, _AUDIO_TIMEOUT_FLOOR + int(d * _AUDIO_TIMEOUT_PER_SEC))
+
+
+def estimate_audio_size(profile: str, duration: int | None) -> int | None:
+    """Expected file size in bytes for the picker's labels; None when the
+    length is unknown."""
+    try:
+        d = int(duration or 0)
+    except (TypeError, ValueError):
+        d = 0
+    if d <= 0:
+        return None
+    return AUDIO_PROFILES[audio_profile(profile)][3] * 1000 // 8 * d
 
 
 def _norm_video_quality(quality: str) -> str:
@@ -121,24 +540,65 @@ async def _slot(sem: asyncio.Semaphore) -> AsyncIterator[None]:
             emit_gauge("ytdlp_waiting", -1)
 
 
+def _kill_tree(proc) -> None:
+    """Kill yt-dlp together with its children. A killed yt-dlp leaves its ffmpeg
+    alive: the encode runs on for minutes into a directory that is already
+    deleted, under the same CPU cap as the bot. yt-dlp is started in a session
+    of its own, so the process group is exactly this run's processes.
+
+    Only a real child may name a group: an int pid above 1 that leads the
+    group it is in. Anything else (a stub whose pid is a mock: the old int()
+    of a MagicMock is 1, and group 1 in a container is the bot itself) gets
+    the plain kill of the process, as before."""
+    pid = getattr(proc, "pid", None)
+    if type(pid) is int and pid > 1:
+        try:
+            if os.getpgid(pid) == pid:
+                os.killpg(pid, signal.SIGKILL)
+        except OSError:
+            pass
+    try:
+        proc.kill()
+    except OSError:
+        pass
+
+
+async def _finish(proc, t_err, timeout: float) -> None:
+    """Wait for a subprocess under a deadline; on a timeout its whole process
+    group is killed first and asyncio.TimeoutError is raised. On a normal
+    exit the stderr drain (t_err) is read out to its EOF: the pipe may still
+    hold the last words of a failed run when wait() returns. A stray holder
+    of the pipe cannot hang this: the drain has five seconds."""
+    try:
+        await asyncio.wait_for(proc.wait(), timeout=timeout)
+    except asyncio.TimeoutError:
+        _kill_tree(proc)
+        await proc.wait()
+        raise
+    with contextlib.suppress(asyncio.TimeoutError):
+        await asyncio.wait_for(asyncio.shield(t_err), 5)
+
+
 async def _run_ytdlp(args, timeout: int, on_progress=None):
     """Run yt-dlp with live progress. on_progress(pct) fires no more often than
     once per 2s and no less than once every 5%. Without a callback - the previous
     quiet path (test compatibility). Returns (returncode, stderr_tail)."""
     if on_progress is None:
         proc = await asyncio.create_subprocess_exec(
-            *args, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
+            *args, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE,
+            start_new_session=True)
         try:
             _, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout)
         except asyncio.TimeoutError:
-            proc.kill()
+            _kill_tree(proc)
             await proc.wait()
             raise
         return proc.returncode, stderr
 
     import re as _re
     proc = await asyncio.create_subprocess_exec(
-        *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+        *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+        start_new_session=True)
     err_buf: list = []
 
     async def _drain_err():
@@ -174,7 +634,7 @@ async def _run_ytdlp(args, timeout: int, on_progress=None):
     try:
         await asyncio.wait_for(proc.wait(), timeout=timeout)
     except asyncio.TimeoutError:
-        proc.kill()
+        _kill_tree(proc)
         await proc.wait()
         raise
     finally:
@@ -327,13 +787,29 @@ class MediaService:
         return mp4_path, info
 
     async def download_audio(self, url: str, on_progress=None,
-                             net_args: list | None = None) -> tuple[str, str | None, dict]:
-        """Returns (m4a_path, thumb_path | None, info_dict).
+                             net_args: list | None = None, *,
+                             profile: str = "m4a", duration: int | None = None,
+                             on_convert=None) -> tuple[str, str | None, dict]:
+        """Returns (audio_path, thumb_path | None, info_dict).
         url is the full video/track URL (YouTube, SoundCloud, etc.).
         net_args: the yt-dlp network flags to run with. None (default) is the
         shared YouTube set (_ytdlp_net_args: the cookie file and the EJS
         solver). [] is a track opened by a link to another platform (the
         site): the YouTube flags never travel there.
+        profile: a key of AUDIO_PROFILES. "m4a" (the default, every track) is
+        a ready AAC taken as it is; only a source without one is re-encoded.
+        "mp3-<kbps>" re-encodes the top audio to MP3 at that bitrate.
+        duration: the length of the video in seconds when it is known. The
+        ceiling of the download and of the encode grows with it
+        (audio_timeout); without it the old flat 180 s holds.
+        on_progress(pct) is the download percent. on_convert(sec) is the
+        length of sound already encoded, for a status that would otherwise
+        stand still for minutes on a long file.
+        A piece of a long video (a cut by time, a split by pauses) is not a
+        range download: the file is taken whole and cut locally (cut_file).
+        yt-dlp --download-sections does work, but its ffmpeg downloader brought
+        three minutes of the mix in 103 s where the whole 51 minutes land on
+        disk in 15 s (a probe on the prod image, 14 December 2026).
         info_dict comes from {id}.info.json (yt-dlp --write-info-json): artist/track/
         album/release_date/thumbnails. Note: --dump-json won't do - it implies
         simulate and no audio is created. --write-info-json writes the file on a real download."""
@@ -342,6 +818,7 @@ class MediaService:
         # neutral hook; the duration with the wait for the slot: the queue is
         # visible by separate gauges)
         _t0 = time.perf_counter()
+        prof = audio_profile(profile)
         # circuit breaker: when yt-dlp is dead (rate-limit/403 wave) fail fast
         # instead of waiting out the 180s timeout on each of 3+ candidates in a row.
         if self._breaker.is_open:
@@ -351,19 +828,14 @@ class MediaService:
         # from different chats don't pick up each other's files (TEMP_DIR.iterdir race)
         dl_dir = Path(tempfile.mkdtemp(dir=TEMP_DIR, prefix="dl_"))
         outtmpl = str(dl_dir / "%(id)s.%(ext)s")
-        # NO container preference.
-        # The old m4a fix grabbed AAC 128k (itag 140) even though YouTube also serves
-        # higher-quality Opus ~160k (251). yt-dlp picks the top audio format itself
-        # (usually Opus 160k; SoundCloud 256k+; AAC 256k with Premium cookies); we convert
-        # to m4a at max VBR (quality 0); if the best is already m4a, remux without re-encoding.
-        # Fallback on error: mp3 320K.
-        audio_args = [
-            "-f", "bestaudio",
-            "--extract-audio", "--audio-format", "m4a", "--audio-quality", "0",
-        ]
+        # No yt-dlp postprocessor (-x): it hid the encode behind a wait with no
+        # progress line, and a killed yt-dlp left its ffmpeg running. The stream
+        # is downloaded as it is and the convert below is the engine's own
+        # ffmpeg call; for the common case (a ready AAC for the m4a profile)
+        # there is nothing to convert at all.
         args = [
             _YTDLP_BIN, "--socket-timeout", "30",
-            *audio_args,
+            "-f", AUDIO_PROFILES[prof][0],
             "--no-playlist", "--no-warnings",
             "--no-progress", "--write-thumbnail", "--convert-thumbnails", "jpg",
             "--write-info-json",
@@ -380,7 +852,7 @@ class MediaService:
         args[1:1] = ["--newline"]  # line-by-line [download] X%
         async with _slot(self._sem):
             try:
-                rc, stderr = await _run_ytdlp(args, 180, on_progress)
+                rc, stderr = await _run_ytdlp(args, audio_timeout(duration), on_progress)
             except asyncio.TimeoutError:
                 _YTDLP_FAIL += 1
                 self._breaker.record_failure()
@@ -388,50 +860,29 @@ class MediaService:
                 emit_external("ytdlp_download", "timeout", time.perf_counter() - _t0)
                 raise RuntimeError(f"yt-dlp timeout for {url}")
 
-        # With --audio-format m4a yt-dlp creates a .m4a file named after the id in the URL
-        # (for YouTube: https://www.youtube.com/watch?v=VIDEO_ID -> id=VIDEO_ID;
-        #  for SoundCloud the id comes from the yt-dlp extractor). The exact id is unknown
-        #  until the run - scan dl_dir for finished files instead of constructing the path.
-        #  dl_dir is not removed: _send_track reads the files after return; TTL cleanup is cleanup_temp's job.
+        # The file is named after the id in the URL (for YouTube:
+        # https://www.youtube.com/watch?v=VIDEO_ID -> id=VIDEO_ID; for SoundCloud
+        # the id comes from the yt-dlp extractor). The exact id is unknown until
+        # the run - scan dl_dir for finished files instead of constructing the path.
+        # dl_dir is not removed: _send_track reads the files after return; TTL
+        # cleanup is cleanup_temp's job.
+        # f.suffix of "x.info.json" is ".json", so match info on the full name
         info_json_path = None
-        m4a_path = None
+        audio_path = None
         thumb_path = None
 
         def _scan():
-            nonlocal info_json_path, m4a_path, thumb_path
+            nonlocal info_json_path, audio_path, thumb_path
             for f in dl_dir.iterdir():
-                # f.suffix of "x.info.json" is ".json", so match on the full name
                 if f.name.endswith(".info.json"):
                     info_json_path = f
-                elif f.suffix in (".m4a", ".mp3"):
-                    m4a_path = str(f)
+                elif f.suffix in _AUDIO_EXTS:
+                    audio_path = str(f)
                 elif f.suffix == ".jpg":
                     thumb_path = str(f)
 
         _scan()
-        if m4a_path is None:
-            # fallback run: mp3 320K. No _YTDLP_FAIL increment here: the final
-            # increment below counts the failure once
-            retry = [a for a in args]
-            i = retry.index("--audio-format")
-            retry[i + 1] = "mp3"
-            j = retry.index("--audio-quality")
-            retry[j + 1] = "320K"
-            # the retry used to run without a timeout and outside the semaphore -
-            # a hung yt-dlp stalled _send_track forever
-            async with _slot(self._sem):
-                try:
-                    rc2, _ = await _run_ytdlp(retry, 180)
-                except asyncio.TimeoutError:
-                    _YTDLP_FAIL += 1
-                    self._breaker.record_failure()
-                    shutil.rmtree(dl_dir, ignore_errors=True)  # garbage doesn't wait for TTL
-                    emit_external("ytdlp_download", "timeout", time.perf_counter() - _t0)
-                    raise RuntimeError(f"yt-dlp mp3-fallback timeout for {url}")
-            rc = rc or rc2
-            _scan()
-
-        if rc != 0 or not m4a_path:
+        if rc != 0 or not audio_path:
             tail = (stderr or b"").decode(errors="ignore")[-400:]
             _YTDLP_FAIL += 1
             self._breaker.record_failure()
@@ -451,17 +902,245 @@ class MediaService:
                 pass
         if not info:
             info = {"id": url.rsplit("=", 1)[-1] if "=" in url else url}
+
+        # The convert (nothing to do for a ready file). A failed encode is
+        # retried once with the fallback profile: the old pair (m4a fails ->
+        # mp3 320K) and, for an mp3 profile, the m4a path. Both steps share
+        # the download slot: an encode is the CPU-heavy part of the job.
+        try:
+            async with _slot(self._sem):
+                try:
+                    audio_path = str(await self._convert_audio(
+                        Path(audio_path), prof, info, duration, on_convert))
+                except _AudioConvertError as e:
+                    fb = _AUDIO_PROFILE_FALLBACK[prof]
+                    _log.warning("audio convert to %s failed (%s), retrying as %s",
+                                 prof, str(e)[:160], fb)
+                    audio_path = str(await self._convert_audio(
+                        Path(audio_path), fb, info, duration, on_convert))
+        except _AudioConvertError as e:
+            _YTDLP_FAIL += 1
+            self._breaker.record_failure()
+            shutil.rmtree(dl_dir, ignore_errors=True)  # garbage doesn't wait for TTL
+            emit_external("ytdlp_download", "error", time.perf_counter() - _t0)
+            raise RuntimeError(f"yt-dlp failed for {url}: {e}") from None
+
         _YTDLP_OK += 1
         self._breaker.record_success()
         emit_external("ytdlp_download", "ok", time.perf_counter() - _t0)
         # temp size is a metric: TTL-cleanup keeps temp from growing unbounded.
         try:
-            size_kb = Path(m4a_path).stat().st_size / 1024
+            size_kb = Path(audio_path).stat().st_size / 1024
             _log.info("yt-dlp ok: %s (%.0f KB, ok=%d fail=%d)",
-                      Path(m4a_path).name, size_kb, _YTDLP_OK, _YTDLP_FAIL)
+                      Path(audio_path).name, size_kb, _YTDLP_OK, _YTDLP_FAIL)
         except OSError:
             pass
-        return m4a_path, (thumb_path if thumb_path and Path(thumb_path).exists() else None), info
+        return audio_path, (thumb_path if thumb_path and Path(thumb_path).exists() else None), info
+
+    async def _convert_audio(self, src: Path, prof: str, info: dict,
+                             duration: int | None = None, on_convert=None) -> Path:
+        """The engine's own ffmpeg step after the download (see download_audio).
+        Returns the finished file in the asked container and removes the source.
+        A file that already is what the profile asks for is returned as it is.
+        Raises _AudioConvertError; a timed-out ffmpeg is killed with its whole
+        process group."""
+        _, container, quality, kbps = AUDIO_PROFILES[prof]
+        ext = src.suffix.lower().lstrip(".")
+        if ext == container and (container == "m4a" or _source_kbps(info) <= kbps * 1.1):
+            # already the asked container; for mp3 it is also no fatter than asked,
+            # so a re-encode would only add loss
+            return src
+        if container == "m4a":
+            # ADTS -> m4a is a remux; anything else is encoded to AAC at the max
+            # VBR of the native encoder (what the old yt-dlp quality 0 did)
+            codec = (["-c:a", "copy"] if ext == "aac"
+                     else ["-c:a", "aac", "-q:a", "4"]) + ["-movflags", "+faststart"]
+        else:
+            codec = ["-c:a", _MP3_ENCODER, "-b:a", quality]
+        out = src.with_suffix("." + container)
+        tmp = src.with_name(f"{src.stem}.conv.{container}")
+        args = ["ffmpeg", "-y", "-loglevel", "error", "-nostdin", "-i", str(src), "-vn",
+                *codec, "-progress", "pipe:1", str(tmp)]
+        deadline = time.monotonic() + audio_timeout(duration)
+        proc = await asyncio.create_subprocess_exec(
+            *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            start_new_session=True)
+        err_buf: list = []
+
+        async def _drain_err():
+            while True:
+                chunk = await proc.stderr.read(4096)
+                if not chunk:
+                    break
+                err_buf.append(chunk)
+
+        t_err = asyncio.create_task(_drain_err())
+        last_t = 0.0
+        try:
+            while True:
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    raise asyncio.TimeoutError
+                line = await asyncio.wait_for(proc.stdout.readline(), timeout=left)
+                if not line:
+                    break
+                m = _FFMPEG_OUT_TIME_RE.search(line)
+                if m and on_convert:
+                    sec = int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3])
+                    # the first real progress at once, then at most one report in 2 s
+                    if sec > 0 and (last_t == 0.0 or time.monotonic() - last_t >= 2.0):
+                        last_t = time.monotonic()
+                        try:
+                            await on_convert(sec)
+                        except Exception:
+                            pass
+            left = deadline - time.monotonic()
+            if left <= 0:
+                raise asyncio.TimeoutError
+            await asyncio.wait_for(proc.wait(), timeout=left)
+            # the pipe may still hold the last words of a failed run
+            with contextlib.suppress(asyncio.TimeoutError):
+                await asyncio.wait_for(asyncio.shield(t_err), 5)
+        except asyncio.TimeoutError:
+            _kill_tree(proc)
+            await proc.wait()
+            raise _AudioConvertError(f"ffmpeg timeout for {prof}") from None
+        finally:
+            t_err.cancel()
+            await asyncio.gather(t_err, return_exceptions=True)
+        ok = proc.returncode == 0 and tmp.is_file() and tmp.stat().st_size > 0
+        if not ok:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
+            tail = b"".join(err_buf).decode(errors="ignore")[-200:]
+            raise _AudioConvertError(f"ffmpeg {prof} rc={proc.returncode}: {tail}")
+        os.replace(tmp, out)
+        if out != src:
+            try:
+                src.unlink(missing_ok=True)
+            except OSError:
+                pass
+        return out
+
+    async def detect_silences(self, src, duration: int | None = None) -> list[tuple[float, float]]:
+        """The gaps between the tracks of a local audio file, [(start, end)]
+        in seconds (gaps_from_envelope over the loudness envelope of the
+        file). ffmpeg decodes the whole file and logs the envelope on its
+        stderr, which is read back: nothing is written next to the source, on
+        any path, and the name of the source never reaches the filter line.
+        Raises _AudioConvertError."""
+        src = Path(src)
+        args = ["ffmpeg", "-hide_banner", "-nostdin", "-i", str(src), "-vn", "-af",
+                f"aresample={_ENV_RATE},asetnsamples={_ENV_FRAME},"
+                f"astats=metadata=1:reset=1,ametadata=mode=print:key={_ENV_KEY}",
+                "-f", "null", "-"]
+        # the decode is the CPU-heavy part: it runs in a download slot
+        async with _slot(self._sem):
+            proc = await asyncio.create_subprocess_exec(
+                *args, stdin=asyncio.subprocess.DEVNULL,
+                stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE,
+                start_new_session=True)
+            err_buf: list = []
+
+            async def _drain_err():
+                while True:
+                    chunk = await proc.stderr.read(65536)
+                    if not chunk:
+                        break
+                    err_buf.append(chunk)
+
+            t_err = asyncio.create_task(_drain_err())
+            try:
+                await _finish(proc, t_err, audio_timeout(duration))
+            except asyncio.TimeoutError:
+                raise _AudioConvertError(f"silence detect timeout for {src.name}") from None
+            finally:
+                t_err.cancel()
+                await asyncio.gather(t_err, return_exceptions=True)
+        stderr = b"".join(err_buf)
+        if proc.returncode != 0:
+            tail = stderr.decode(errors="ignore")[-200:]
+            raise _AudioConvertError(f"silence detect rc={proc.returncode}: {tail}")
+        return gaps_from_envelope(parse_envelope(stderr.decode(errors="ignore")))
+
+    async def cut_file(self, src, start: float, end: float, *,
+                       out_dir=None, name: str = "part") -> Path:
+        """A piece of a local audio file, from start to end seconds, by stream
+        copy: no re-encode, the codec and the container of the source, the cut
+        landing on a frame (21 ms for AAC, 26 ms for MP3). The piece is
+        written to out_dir (a fresh dl_ folder by default) as `name` + the
+        source extension; the source stays where it is and is touched, so
+        that the TTL cleanup sees it in use while more pieces are cut from it.
+        Raises _AudioConvertError; ValueError for an empty range."""
+        start, end = float(start), float(end)
+        if not (0 <= start < end):
+            raise ValueError(f"bad cut {start!r}-{end!r}")
+        src = Path(src)
+        if out_dir:
+            folder = Path(out_dir)
+        else:
+            TEMP_DIR.mkdir(parents=True, exist_ok=True)
+            folder = Path(tempfile.mkdtemp(dir=TEMP_DIR, prefix="dl_"))
+        folder.mkdir(parents=True, exist_ok=True)
+        ext = src.suffix.lower()
+        stem = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', "", name).strip(" .")[:80] or "part"
+        out = folder / f"{stem}{ext}"
+        # a temp of the same container (the mp4 muxer refuses a ".part" name)
+        tmp = folder / f"{stem}.cut{ext}"
+        args = ["ffmpeg", "-y", "-loglevel", "error", "-nostdin",
+                "-ss", f"{start:.3f}", "-i", str(src), "-t", f"{end - start:.3f}",
+                "-vn", "-c:a", "copy"]
+        if ext in (".m4a", ".mp4", ".mov"):
+            args += ["-movflags", "+faststart"]
+        args += [str(tmp)]
+        proc = await asyncio.create_subprocess_exec(
+            *args, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE,
+            start_new_session=True)
+        err_buf: list = []
+
+        async def _drain_err():
+            while True:
+                chunk = await proc.stderr.read(65536)
+                if not chunk:
+                    break
+                err_buf.append(chunk)
+
+        t_err = asyncio.create_task(_drain_err())
+        try:
+            await _finish(proc, t_err, _CUT_TIMEOUT)
+        except asyncio.TimeoutError:
+            raise _AudioConvertError(f"cut timeout for {src.name} {start:.0f}-{end:.0f}") from None
+        finally:
+            t_err.cancel()
+            await asyncio.gather(t_err, return_exceptions=True)
+        ok = proc.returncode == 0 and tmp.is_file() and tmp.stat().st_size > 0
+        if not ok:
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
+            tail = b"".join(err_buf).decode(errors="ignore")[-200:]
+            raise _AudioConvertError(f"cut {src.name} {start:.0f}-{end:.0f} rc={proc.returncode}: {tail}")
+        os.replace(tmp, out)
+        try:
+            os.utime(src, None)
+        except OSError:
+            pass
+        return out
+
+    async def convert_audio(self, src, profile: str = "m4a", duration: int | None = None,
+                            on_convert=None) -> Path:
+        """A local audio file brought to the profile: a piece after cut_file.
+        A file that already is what the profile asks for (the m4a source and
+        the m4a profile) comes back as it is; an mp3 profile is an encode of
+        that piece alone, so only the sound that is kept is ever encoded.
+        Raises _AudioConvertError; there is no fallback profile here (the
+        finished source is still there to cut from)."""
+        prof = audio_profile(profile)
+        async with _slot(self._sem):
+            return await self._convert_audio(Path(src), prof, {}, duration, on_convert)
 
     async def extract_url_meta(self, url: str,
                                net_args: list | None = None) -> dict | None:

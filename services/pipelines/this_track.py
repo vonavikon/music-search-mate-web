@@ -583,7 +583,7 @@ class ThisTrackPipeline(SearchPipeline):
                 url=c.get("url") or f"https://www.youtube.com/watch?v={c['video_id']}",
                 fallback_url=c.get("fallback_url", ""),
             )
-            s = score_candidate(cand, f.target, f.intent, cand.score)
+            s = score_candidate(cand, f.target, cand.score)
             cand.match_score = s.score
             cand.match_reasons = "; ".join(s.reasons)
             cands.append(cand)

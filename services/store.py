@@ -255,7 +255,9 @@ async def insert_event(
     query_id: int | None = None, video_id: str | None = None,
 ) -> None:
     """A funnel event tied to a query.
-    kind: dl_audio | cache_hit | dl_video | fact | similar | refine."""
+    kind: dl_audio | dl_audio_fail | cache_hit | dl_video | fact | similar | refine |
+    dl_cut | dl_split (the pieces of a video, sent) | dl_split_none |
+    dl_split_too_many (the pause search of a split, refused)."""
     try:
         async with aiosqlite.connect(DB_PATH) as db:
             await db.execute(
@@ -268,9 +270,23 @@ async def insert_event(
         pass  # telemetry must not break delivery
 
 
+async def set_query_outcome(query_id: int | None, outcome: str) -> None:
+    """The outcome of a request that became known after its row was written
+    (an audio that failed in the background: such refusals used to stay in the
+    table as outcome "ok"). Telemetry: never raises."""
+    if not query_id:
+        return
+    try:
+        async with aiosqlite.connect(DB_PATH) as db:
+            await db.execute("UPDATE queries SET outcome=? WHERE id=?", (outcome, query_id))
+            await db.commit()
+    except Exception:
+        pass
+
+
 async def funnel_today() -> dict:
     """Today's funnel (the container's UTC day): query outcomes + events."""
-    day0 = _day_start()
+    day0 = _utc_day_start_ts()
     out: dict = {"outcomes": {}, "events": {}}
     try:
         async with aiosqlite.connect(DB_PATH) as db:
@@ -310,10 +326,6 @@ def _utc_day_start_ts() -> float:
     import datetime as _dt
     now = _dt.datetime.now(_dt.timezone.utc)
     return _dt.datetime.combine(now.date(), _dt.time.min, tzinfo=_dt.timezone.utc).timestamp()
-
-def _day_start() -> float:
-    """Start of the current UTC day (the funnel window)."""
-    return _utc_day_start_ts()
 
 
 async def count_recent(user_id: int, hours: int = 1) -> int:
@@ -520,7 +532,7 @@ async def recent_context(user_id: int, limit: int = 3, window_min: int = 30) -> 
     async with aiosqlite.connect(DB_PATH) as db:
         db.row_factory = aiosqlite.Row
         async with db.execute(
-            """SELECT q.description, q.intent, q.best_title, q.confidence, q.created_at AS ts,
+            """SELECT q.description, q.intent, q.best_title, q.created_at AS ts,
                       (SELECT GROUP_CONCAT(f.feedback) FROM feedback f
                        WHERE f.query_id = q.id) AS fb
                FROM queries q

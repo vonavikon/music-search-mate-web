@@ -2524,7 +2524,7 @@ async def rerank_pool(description: str, bothub: BothubClient, pool: list,
         best_index = next((i for i, c in enumerate(ranked)
                            if not _is_reference_candidate(c, ref_key)), 0)
     for c in ranked:
-        s = score_candidate(c, None, intent, c.score, ref_key=ref_key)
+        s = score_candidate(c, None, c.score, ref_key=ref_key)
         c.match_score = s.score
         c.match_reasons = "; ".join(s.reasons)
     _log.info("rerank pool: in=%d out=%d best=%.2f (refinement reuse, no discovery)",
@@ -3552,7 +3552,6 @@ async def search_candidates(
     # every result.
     ctx = PipelineContext(
         description=description,
-        context=context,
         excluded_ids=excluded_ids,
         excluded_artists=excluded_artists,
         excluded_titles=excluded_titles,

@@ -31,7 +31,7 @@ No hay cuenta personal ni perfil de gustos. Una consulta escrita en el campo de 
 - **Sorpréndeme.** El dado reparte una de 38 peticiones preparadas (un género, un instrumento, una escena, una región, una fuente o un "suena como") junto con un tema que se comprobó que existe y suena.
 - **Reproductor y cola.** Cada tema que marcas con "Yes" entra en la cola y suena en el reproductor fijo, uno tras otro. Donde la letra tiene tiempos, la línea actual sigue la reproducción.
 - **Compartir.** Una ficha se abre por enlace, `/t/<videoId>`, con una imagen de vista previa en las apps de mensajería.
-- **Descargas.** Audio como archivo `.m4a` con etiquetas de artista, título y álbum y con la portada. 30 descargas al día por visitante por defecto.
+- **Descargas.** Audio como archivo `.m4a` con etiquetas de artista, título y álbum y con la portada. 30 descargas al día por IP por defecto.
 - **Dos idiomas.** Ruso e inglés, se cambia en el encabezado de la página.
 
 ## Cómo funciona la búsqueda

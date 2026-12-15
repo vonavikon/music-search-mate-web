@@ -109,14 +109,6 @@ def client(monkeypatch):
 
 # ---------- 1. unit: normalization and parsers ----------
 
-_NAMES = [
-    "Procol Harum", "AC/DC", "P!nk", "Simon & Garfunkel", "Кино",
-    "Алёна Апина", "Йоко Оно", "Oasis - Topic", "  Мумий Тролль  ",
-    "N.W.A", "Panic! At the Disco", "Béla Fleck", "twenty one pilots",
-    "Die Ärzte", "Ry Cooder", "Ёлка", "", "!!!", "&",
-]
-
-
 def test_site_uses_engine_ref_key():
     """The site takes _ref_key from the engine instead of keeping a copy:
     the engine compares excluded_artists in exactly this form, and a
@@ -465,5 +457,5 @@ def test_index_html_bumps_app_js_version():
     """index.html loads app.js with a bumped ?v= version, so the browser cache
     picks up the Find similar button and web-vitals changes."""
     html = _INDEX_HTML.read_text(encoding="utf-8")
-    assert "app.js?v=154" in html
+    assert "app.js?v=155" in html
     assert "app.js?v=98" not in html

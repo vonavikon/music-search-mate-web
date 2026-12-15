@@ -73,8 +73,6 @@ class _Fields(NamedTuple):
     target: dict
     intro: str
     queries: list
-    need_clarify_early: bool
-    clarify_q: str
 
 
 def _fields_from_extract(extract: dict) -> _Fields:
@@ -90,9 +88,8 @@ def _fields_from_extract(extract: dict) -> _Fields:
     reference = extract.get("reference") or {}
     target = extract.get("target") or {}
     intro = (extract.get("intro") or "").strip()
-    queries, need_clarify_early, clarify_q = _resolve_queries(extract)
-    return _Fields(intent, signals, sonic, assoc, reference, target, intro,
-                   queries, need_clarify_early, clarify_q)
+    queries = _resolve_queries(extract)[0]
+    return _Fields(intent, signals, sonic, assoc, reference, target, intro, queries)
 
 
 def _resolve_queries(extract: dict) -> tuple[list[str], bool, str]:
@@ -627,7 +624,7 @@ async def _rank_and_decide(ctx: PipelineContext, f: _Fields, queries: list,
     # decision in the handler. ref_key feeds the same-artist-as-reference
     # disqualification double-check ("" for non-similar ranks = off).
     for c in ranked:
-        s = score_candidate(c, target, intent, c.score, ref_key=ref_key)
+        s = score_candidate(c, target, c.score, ref_key=ref_key)
         c.match_score = s.score
         c.match_reasons = "; ".join(s.reasons)
 

@@ -781,10 +781,6 @@ body[data-theme="dark"] .msm-status {
   }
 }
 
-.msm-results {
-  display: flex;
-  flex-direction: column;
-}
 .msm-results::before,
 .msm-results::after { content: ""; margin: auto; } 
 
@@ -1529,10 +1525,6 @@ body[data-theme="dark"] .msm-card__bio.msm-reaction {
   border-radius: 3px;
   background: var(--msm-accent);
   transition: width 1.1s linear;
-}
-
-.msm-reaction__lines {
-  display: block;
 }
 
 .msm-reaction__win .msm-reaction__lines {

@@ -25,16 +25,15 @@ if TYPE_CHECKING:
 class PipelineContext:
     """Everything a pipeline needs from the search_candidates() head.
 
-    Field names mirror the search_candidates() parameters (context is the
-    recent conversation history; excluded_ids/excluded_artists are the
-    refinement-loop exclusions). extract is the parsed LLM#1 output dict;
+    Field names mirror the search_candidates() parameters
+    (excluded_ids/excluded_artists are the refinement-loop exclusions).
+    extract is the parsed LLM#1 output dict;
     pipelines re-derive intent/signals/queries/etc. from it. t_start is the
     perf_counter checkpoint taken before LLM#1, t_extract the duration of
     the extract step - both feed the per-step latency log lines.
     """
 
     description: str                       # the user's query text
-    context: list[dict] | None = None      # recent queries (recent_context)
     excluded_ids: set[str] | None = None   # video_ids rejected in refinement
     excluded_artists: set[str] | None = None  # _ref_key names of rejected artists
     excluded_titles: set[str] | None = None  # rejected track titles/keys (title-level rejection)

@@ -2194,11 +2194,12 @@ def create_app() -> FastAPI:
                                         as they arrive (every finished YouTube
                                         request + the ranked top, the winner
                                         first); dedup by v, at most CAND_QUEUE_MAX
-                                        per search, only until result; the front
-                                        makes a "queue of flipping covers" of it
-                                        and shows the winner in the centre.
-                                        A named event: the old front does not
-                                        receive it through onmessage at all;
+                                        per search, only until result. No front
+                                        module reads it today: the cover queue was
+                                        taken out of the page and the events are
+                                        kept for a later design. A named event:
+                                        the old front does not receive it
+                                        through onmessage at all;
         {"type":"track","video_id":...,"title":...} the best is chosen:
                                         goes BEFORE the card is built, the front
                                         warms /api/stream/{id} by it at once: the
@@ -3603,8 +3604,7 @@ def create_app() -> FastAPI:
         return HTMLResponse(_ru_index_html(html_text))
 
     @app.get("/")
-    async def index_og(request: Request, v: str = Query(""),
-                       q: str = Query("")):
+    async def index_og(v: str = Query(""), q: str = Query("")):
         """GET /: the page for the browser and for the messenger crawler. The slow
         path turns on only by a valid v; any garbage in v/q (length, dots,
         slashes) does not pass the check/cut: the answer is the same index.html,

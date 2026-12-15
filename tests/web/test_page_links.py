@@ -136,7 +136,7 @@ def test_every_page_loads_the_new_versions():
     for name in _PAGES:
         html = _html(name)
         assert html.count("theme.js?v=2") == 2, name
-        assert "components.css?v=133" in html, name
+        assert "components.css?v=134" in html, name
     for name in _INFO_PAGES:
         assert "infodock.js?v=6" in _html(name), name
 

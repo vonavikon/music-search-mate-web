@@ -604,13 +604,11 @@
   const msmClickZone = (node) => {
     try {
       if (!node || typeof node.closest !== 'function') return '';
-      if (node.closest('.msm-player')) return 'player';
       if (node.closest('.msm-queue')) return 'queue';
-      if (node.closest('.msm-searchbar') || node.closest('.msm-chips') || node.closest('.msm-querychip')) return 'searchbar';
+      if (node.closest('.msm-searchbar') || node.closest('.msm-querychip')) return 'searchbar';
       if (node.closest('.msm-card') || node.closest('.msm-stage') || node.closest('.msm-cardzone') || node.closest('.msm-picks')) return 'card';
       if (node.closest('.msm-history')) return 'history';
       if (node.closest('.msm-top')) return 'header';
-      if (node.closest('.msm-footer')) return 'footer';
     } catch (e) {  }
     return '';
   };
@@ -5205,9 +5203,7 @@
     const flowed = els.hero.classList.contains('msm-hero_flow');
     if (flowed) els.hero.classList.remove('msm-hero_flow');
     if (historySection.hidden) return;
-    const chipsBottom = els.chips
-      ? els.chips.getBoundingClientRect().bottom
-      : els.hero.getBoundingClientRect().top;
+    const chipsBottom = els.hero.getBoundingClientRect().top;
     const gap = historySection.getBoundingClientRect().top - chipsBottom;
     els.hero.classList.toggle('msm-hero_flow', gap < HISTORY_FLOW_GAP);
   };
@@ -6810,7 +6806,6 @@
     const br = dockEls.btnRepeat;
     if (br) {
       br.classList.toggle('is-on', dock.repeat > 0);
-      br.classList.toggle('is-shuffle', dock.repeat === 3);
       if (dockEls.repIco) {
       if (dock.repeat === 3) dockEls.repIco.innerHTML = SVG_DOCK_SHUFFLE;
       else dockEls.repIco.innerHTML = SVG_DOCK_REPEAT;

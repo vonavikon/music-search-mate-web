@@ -1554,9 +1554,6 @@ class WebPipeline:
         if track is None:
             return None
         cand = _pool_cand(track)
-        # names from the release: the card does not depend on how the video is titled
-        cand.canonical_artist = track.get("artist") or ""
-        cand.canonical_track = track.get("track") or ""
         llm_on = True
         if self._usage is not None and self._budget > 0:
             try:

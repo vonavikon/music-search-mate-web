@@ -619,7 +619,7 @@ class SurprisePipeline(SearchPipeline):
         )
         # Rule-based match score (no LLM score to calibrate from): keeps the
         # handler's logging/auto-download decision uniform with other intents.
-        s = score_candidate(cand, {}, f.intent, 0.0)
+        s = score_candidate(cand, {}, 0.0)
         cand.match_score = s.score
         cand.match_reasons = "; ".join(s.reasons)
 

@@ -648,7 +648,10 @@ async def test_engine_extract_and_download_skip_youtube_flags(monkeypatch, tmp_p
 
     _, _, info = await svc.download_audio(SC_URL, net_args=[])
     cmd = captured[-1]
-    assert cmd[-1] == SC_URL and "--extract-audio" in cmd
+    # the stream is downloaded as it is (the convert is the engine's own ffmpeg
+    # step): no yt-dlp postprocessor, and a ready m4a needs no convert at all
+    assert cmd[-1] == SC_URL and cmd[cmd.index("-f") + 1] == "bestaudio[ext=m4a]/bestaudio"
+    assert "--extract-audio" not in cmd
     assert "--cookies" not in _flags(cmd)
     assert "--remote-components" not in _flags(cmd)
     assert info.get("title") == "Flickermood"

@@ -31,7 +31,7 @@ There is no personal account and no taste profile. A query typed into the search
 - **Surprise me.** The die button deals one of 38 ready-made requests (a genre, an instrument, a scene, a region, a source or a "sounds like") together with a track that was checked to exist and to play.
 - **Player and queue.** Every track you mark with "Yes" joins the queue and plays in the docked player, one after another. Where lyrics have timings, the current line follows the playback.
 - **Share.** A card opens by link, `/t/<videoId>`, with a preview image in messengers.
-- **Downloads.** Audio as an `.m4a` file with artist, title, album tags and cover art. 30 downloads a day per visitor by default.
+- **Downloads.** Audio as an `.m4a` file with artist, title, album tags and cover art. 30 downloads a day per IP by default.
 - **Two languages.** Russian and English, switch in the page header.
 
 ## How the search works
